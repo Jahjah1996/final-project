@@ -1,0 +1,85 @@
+<div class="max-w-2xl mx-auto px-4 py-8">
+
+  <!-- Header -->
+  <div class="mb-8">
+    <p class="text-xs font-bold uppercase tracking-widest text-outline font-headline mb-1">
+      <a routerLink="/marketplace" class="hover:text-primary transition-colors">Marketplace</a> &rsaquo; New Listing
+    </p>
+    <h1 class="font-headline text-3xl font-extrabold text-on-surface">List a Tool</h1>
+    <p class="text-on-surface-variant font-body mt-1">Sell or rent out your tools to other tradesmen.</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="errorMsg" class="flex items-center gap-3 bg-error-container text-on-error-container rounded-xl px-4 py-3 mb-6 text-sm font-body">
+    <span class="material-symbols-outlined text-lg">error</span> {{ errorMsg }}
+  </div>
+
+  <!-- Form Card -->
+  <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-sm overflow-hidden">
+
+    <div class="px-6 py-5 border-b border-outline-variant/20">
+      <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary">image</span> Photo
+      </h2>
+      <div class="flex items-center gap-6">
+        <div class="w-24 h-24 bg-surface-container rounded-2xl flex items-center justify-center overflow-hidden border border-outline-variant/50 shrink-0">
+          <img *ngIf="imagePreview" [src]="imagePreview" class="w-full h-full object-cover">
+          <span *ngIf="!imagePreview" class="material-symbols-outlined text-outline text-3xl">image</span>
+        </div>
+        <div class="flex-1">
+          <label class="px-4 py-2 bg-surface-container-high hover:bg-surface-container-highest cursor-pointer font-bold text-sm text-on-surface rounded-lg transition-colors inline-block border border-outline-variant/30">
+            Choose Image
+            <input type="file" class="hidden" accept="image/*" (change)="onFileSelected($event)">
+          </label>
+          <p class="text-xs text-on-surface-variant font-body mt-2">Optional. Use a clear picture of the tool.</p>
+        </div>
+      </div>
+    </div>
+    <div class="px-6 py-5 border-b border-outline-variant/20">
+      <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary">build</span> Tool Details
+      </h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Tool Name</label>
+          <input [(ngModel)]="name" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" placeholder="e.g., DeWalt Power Drill" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Description</label>
+          <textarea [(ngModel)]="description" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" rows="4" placeholder="Describe its condition, brand, and what it's used for…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-6 py-5">
+      <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary">attach_money</span> Pricing
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Price (JMD)</label>
+          <div class="flex items-center gap-2 border border-outline-variant rounded-xl px-4 py-3 bg-surface focus-within:border-primary transition-colors">
+            <span class="text-outline font-body text-sm">$</span>
+            <input [(ngModel)]="price" type="number" class="flex-1 bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface font-body placeholder:text-outline" placeholder="e.g., 1500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Type</label>
+          <select [(ngModel)]="type" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors">
+            <option value="RENT">For Rent</option>
+            <option value="SALE">For Sale</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <div class="mt-6 flex items-center justify-end gap-4">
+    <a routerLink="/marketplace" class="text-sm font-semibold text-on-surface-variant hover:text-on-surface font-body transition-colors">Cancel</a>
+    <button (click)="submit()" [disabled]="isSubmitting" class="bg-primary text-on-primary font-headline font-bold px-8 py-3 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex items-center gap-2">
+      <span *ngIf="isSubmitting" class="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+      {{ isSubmitting ? 'Listing…' : 'List Tool' }}
+    </button>
+  </div>
+</div>

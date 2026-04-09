@@ -1,0 +1,165 @@
+<nav class="fixed top-0 w-full z-50 bg-surface/90 dark:bg-slate-950/70 backdrop-blur-xl shadow-[0_12px_40px_rgba(25,28,29,0.04)] transition-all">
+  <div class="flex justify-between items-center px-4 md:px-8 py-4 max-w-full mx-auto">
+    
+    <div class="flex items-center gap-8">
+      <a routerLink="/" class="flex items-center gap-3">
+        <img src="assets/Gemini_Generated_Image_bgseixbgseixbgse.png" alt="Sort It Out logo" class="h-10 w-auto" />
+        <span class="text-2xl font-black text-primary dark:text-primary-fixed font-headline tracking-tight">Sort It Out</span>
+      </a>
+
+      <!-- Desktop Links -->
+      <div class="hidden lg:flex gap-6 items-center">
+        <a *ngIf="auth.isTasker()" routerLink="/" [routerLinkActiveOptions]="{exact: true}" routerLinkActive="border-b-2 border-primary pb-1 text-primary" class="text-on-surface font-medium font-headline tracking-tight hover:text-primary transition-colors duration-300">Home</a>
+        <a *ngIf="auth.isTasker()" routerLink="/marketplace" routerLinkActive="border-b-2 border-primary pb-1 text-primary" class="text-on-surface font-medium font-headline tracking-tight hover:text-primary transition-colors duration-300">Marketplace</a>
+        <a *ngIf="auth.isTasker()" routerLink="/list-tool" routerLinkActive="border-b-2 border-primary pb-1 text-primary" class="text-on-surface font-medium font-headline tracking-tight hover:text-primary transition-colors duration-300">List Tool</a>
+        <a *ngIf="auth.isCustomer()" routerLink="/my-jobs" routerLinkActive="border-b-2 border-primary pb-1 text-primary" class="text-on-surface font-medium font-headline tracking-tight hover:text-primary transition-colors duration-300">My Jobs</a>
+        <a *ngIf="auth.isLoggedIn()" routerLink="/taskers" routerLinkActive="border-b-2 border-primary pb-1 text-primary" class="text-on-surface font-medium font-headline tracking-tight hover:text-primary transition-colors duration-300">Taskers</a>
+        
+        <a *ngIf="!auth.isLoggedIn()" routerLink="/taskers" class="text-on-surface font-medium font-headline tracking-tight hover:text-primary transition-colors duration-300">Find Taskers</a>
+      </div>
+    </div>
+
+    <!-- Right Side Actions & Auth -->
+    <div class="flex items-center gap-4">
+      
+      <!-- Notification bell (hidden on mobile to save space, or visible) -->
+      <div *ngIf="auth.isLoggedIn()" class="relative">
+        <button
+          (click)="toggleBell()"
+          class="relative p-2 rounded-full hover:bg-surface-container-high focus:outline-none transition-colors"
+          title="Notifications"
+        >
+          <span class="material-symbols-outlined text-outline">notifications</span>
+          <span
+            *ngIf="unreadCount > 0"
+            class="absolute top-0 right-0 bg-error text-on-error text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center border-2 border-surface"
+          >{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
+        </button>
+
+        <!-- Dropdown panel -->
+        <div
+          *ngIf="bellOpen"
+          class="absolute right-0 mt-3 w-80 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-xl z-50 overflow-hidden"
+        >
+          <div class="flex items-center justify-between px-4 py-3 border-b border-outline-variant/20 bg-surface-container-low">
+            <span class="font-bold text-sm text-on-surface font-headline">Notifications</span>
+            <button
+              (click)="markAllRead()"
+              class="text-xs font-semibold text-primary hover:underline"
+            >Mark all read</button>
+          </div>
+          <div *ngIf="loadingNotifs" class="px-4 py-4 text-sm text-on-surface-variant text-center">Loading...</div>
+          <div *ngIf="!loadingNotifs && !notifications.length" class="px-4 py-4 text-sm text-on-surface-variant text-center">
+            No notifications yet.
+          </div>
+          <ul *ngIf="!loadingNotifs && notifications.length" class="max-h-80 overflow-y-auto divide-y divide-outline-variant/20">
+            <li
+              *ngFor="let n of notifications"
+              (click)="markRead(n); closeBell()"
+              [class.bg-surface-container]="!n.is_read"
+              class="px-4 py-3 hover:bg-surface-container-high cursor-pointer transition-colors"
+            >
+              <a *ngIf="n.link" [routerLink]="n.link" class="block">
+                <p class="text-sm text-on-surface font-body" [class.font-bold]="!n.is_read">{{ n.title }}</p>
+                <p *ngIf="n.body" class="text-xs text-on-surface-variant mt-0.5 line-clamp-2">{{ n.body }}</p>
+                <p class="text-xs text-outline mt-1 font-medium">{{ n.created_at | date:'short' }}</p>
+              </a>
+              <div *ngIf="!n.link">
+                <p class="text-sm text-on-surface font-body" [class.font-bold]="!n.is_read">{{ n.title }}</p>
+                <p *ngIf="n.body" class="text-xs text-on-surface-variant mt-0.5 line-clamp-2">{{ n.body }}</p>
+                <p class="text-xs text-outline mt-1 font-medium">{{ n.created_at | date:'short' }}</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- User Menu -->
+      <div *ngIf="auth.isLoggedIn()" class="hidden md:flex items-center gap-4 border-l border-outline-variant/30 pl-4">
+        <a routerLink="/inbox" class="material-symbols-outlined text-outline hover:text-primary transition-colors" title="Messages">mail</a>
+        <a *ngIf="auth.getRole() === 'ADMIN'" routerLink="/admin" class="material-symbols-outlined text-outline hover:text-primary transition-colors" title="Admin Dashboard">admin_panel_settings</a>
+        <a routerLink="/profile" class="material-symbols-outlined text-outline hover:text-primary transition-colors" title="Profile">account_circle</a>
+        <button (click)="logout()" class="text-sm font-semibold text-error hover:underline" title="Logout">Logout</button>
+      </div>
+
+      <!-- Action Buttons (Guest Only) -->
+      <div *ngIf="!auth.isLoggedIn()" class="hidden md:flex items-center gap-4">
+        <a routerLink="/login" class="text-on-surface font-bold hover:text-primary transition-colors">Sign In</a>
+        <a routerLink="/register" class="px-6 py-2.5 bg-primary text-on-primary rounded-full font-semibold scale-95 active:scale-90 transition-transform hover:brightness-110 shadow-md">Join</a>
+      </div>
+
+      <!-- Mobile Menu Toggle -->
+      <button class="lg:hidden p-2 rounded-lg bg-surface-container-high text-on-surface" (click)="menuOpen = !menuOpen">
+        <span class="material-symbols-outlined">{{ menuOpen ? 'close' : 'menu' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Dropdown Menu -->
+  <div *ngIf="menuOpen" class="lg:hidden px-4 pb-4 flex flex-col gap-2 text-sm bg-surface shadow-xl border-t border-outline-variant/20 absolute w-full left-0 top-full">
+    <a *ngIf="auth.isTasker()" routerLink="/" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">Home</a>
+    <a *ngIf="auth.isTasker()" routerLink="/marketplace" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">Marketplace</a>
+    <a *ngIf="auth.isTasker()" routerLink="/list-tool" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">List Tool</a>
+    <a *ngIf="auth.isCustomer()" routerLink="/post-job" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold text-primary">Post a Task</a>
+    <a *ngIf="auth.isCustomer()" routerLink="/my-jobs" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">My Jobs</a>
+    <a *ngIf="auth.isLoggedIn()" routerLink="/taskers" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">Find Taskers</a>
+    
+    <div *ngIf="auth.isLoggedIn()" class="h-px bg-outline-variant/20 my-2"></div>
+    <a *ngIf="auth.isLoggedIn()" routerLink="/inbox" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">Messages</a>
+    <a *ngIf="auth.isLoggedIn()" routerLink="/chatbot" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">Bob AI</a>
+    <a *ngIf="auth.isLoggedIn()" routerLink="/profile" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">Settings</a>
+    <a *ngIf="auth.getRole() === 'ADMIN'" routerLink="/admin" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold text-primary flex items-center gap-2"><span class="material-symbols-outlined text-sm">admin_panel_settings</span>Admin Dashboard</a>
+    <button *ngIf="auth.isLoggedIn()" (click)="logout(); menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-error-container text-error text-left font-headline font-bold">Logout</button>
+
+    <ng-container *ngIf="!auth.isLoggedIn()">
+      <a routerLink="/taskers" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">Find Taskers</a>
+      <div class="h-px bg-outline-variant/20 my-2"></div>
+      <a routerLink="/login" (click)="menuOpen=false" class="py-3 px-4 rounded-xl hover:bg-surface-container font-headline font-bold">Sign In</a>
+      <a routerLink="/register" (click)="menuOpen=false" class="py-3 px-4 rounded-xl bg-primary text-on-primary font-headline font-bold text-center mt-2">Create Account</a>
+    </ng-container>
+  </div>
+</nav>
+
+<!-- Inject padding-top to account for the fixed nav -->
+<main class="pt-[80px] min-h-screen">
+  <router-outlet></router-outlet>
+</main>
+
+<footer class="w-full pt-16 pb-8 bg-surface-container-low dark:bg-slate-900 border-t border-outline-variant/20">
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 px-8 max-w-7xl mx-auto">
+    <div class="col-span-1">
+      <div class="flex items-center gap-3 mb-4">
+        <img src="assets/Gemini_Generated_Image_bgseixbgseixbgse.png" alt="Sort It Out logo" class="h-10 w-auto" />
+        <span class="font-black text-primary text-2xl font-headline">Sort It Out</span>
+      </div>
+      <p class="text-on-surface-variant text-sm leading-relaxed font-body">Connecting communities across Jamaica through reliable service and trust. Powered by AI, designed for locals.</p>
+    </div>
+    <div class="flex flex-col gap-3 font-body text-sm">
+      <p class="font-bold text-primary uppercase text-xs tracking-widest mb-2 font-headline">Legal</p>
+      <a class="text-on-surface-variant hover:text-secondary-container hover:underline transition-all" routerLink="/terms" fragment="top">Terms of Service</a>
+      <a class="text-on-surface-variant hover:text-secondary-container hover:underline transition-all" routerLink="/privacy" fragment="top">Privacy Policy</a>
+      <a class="text-on-surface-variant hover:text-secondary-container hover:underline transition-all" routerLink="/cookies" fragment="top">Cookies</a>
+    </div>
+    <div class="flex flex-col gap-3 font-body text-sm">
+      <p class="font-bold text-primary uppercase text-xs tracking-widest mb-2 font-headline">Help</p>
+      <a class="text-on-surface-variant hover:text-secondary-container hover:underline transition-all" routerLink="/support" fragment="top">Support</a>
+      <a class="text-on-surface-variant hover:text-secondary-container hover:underline transition-all" routerLink="/safety" fragment="top">Safety Center</a>
+      <a class="text-on-surface-variant hover:text-secondary-container hover:underline transition-all" routerLink="/faq" fragment="top">FAQ</a>
+    </div>
+  </div>
+  <div class="mt-16 px-8 max-w-7xl mx-auto pt-8 border-t border-outline-variant/20 flex flex-col md:flex-row justify-between items-center gap-4">
+    <p class="text-on-surface-variant text-sm font-body">© 2026 Sort It Out Jamaica. All rights reserved.</p>
+    <div class="flex gap-4">
+      <span class="material-symbols-outlined text-primary cursor-pointer hover:scale-110 transition-transform">social_leaderboard</span>
+      <span class="material-symbols-outlined text-primary cursor-pointer hover:scale-110 transition-transform">share</span>
+    </div>
+  </div>
+</footer>
+
+<!-- SideNavBar (Bob AI FAB) - Only show if logged in so it connects to the auth guard route -->
+<div *ngIf="auth.isLoggedIn()" routerLink="/chatbot" class="fixed bottom-8 right-8 rounded-full h-16 w-16 bg-primary text-on-primary shadow-[0_12px_60px_rgba(0,82,50,0.3)] flex items-center justify-center z-[100] hover:scale-110 hover:rotate-3 transition-all cursor-pointer group animate-bounce-subtle">
+  <span class="material-symbols-outlined text-3xl" data-icon="smart_toy">smart_toy</span>
+  <div class="absolute right-20 bg-surface-container-lowest text-primary px-4 py-2 rounded-xl text-sm font-bold shadow-xl border border-primary-fixed opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none font-headline">
+      Ask Bob AI
+  </div>
+</div>

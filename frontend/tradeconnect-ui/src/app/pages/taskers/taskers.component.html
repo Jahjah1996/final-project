@@ -1,0 +1,125 @@
+<!-- Page Header / Search -->
+<div class="bg-surface-container-low py-10 px-4 md:px-8 mb-8 -mx-4 md:-mx-8">
+  <div class="max-w-4xl mx-auto">
+    <h1 class="font-headline text-3xl md:text-4xl font-extrabold text-on-surface mb-2">Browse Taskers</h1>
+    <p class="text-on-surface-variant font-body mb-6">Find the best help by service, location, and availability.</p>
+
+    <!-- Search Bar -->
+    <div class="bg-surface-container-lowest p-2 rounded-2xl shadow-sm flex flex-col md:flex-row gap-2">
+      <div class="flex-1 flex items-center px-4 gap-3 bg-surface-container-low rounded-xl">
+        <span class="material-symbols-outlined text-outline">search</span>
+        <input [(ngModel)]="search" class="w-full bg-transparent border-none focus:ring-0 py-3 text-on-surface font-body placeholder:text-outline" placeholder="Search by name or skill…" />
+      </div>
+      <div class="flex items-center px-4 gap-3 bg-surface-container-low rounded-xl md:w-48">
+        <span class="material-symbols-outlined text-outline text-lg">location_on</span>
+        <input [(ngModel)]="city" class="w-full bg-transparent border-none focus:ring-0 py-3 text-on-surface font-body placeholder:text-outline" placeholder="City / town" />
+      </div>
+      <button (click)="applyFilters()" class="bg-primary text-on-primary px-6 py-3 rounded-xl font-bold font-headline hover:brightness-110 transition-all">Search</button>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-0">
+
+  <!-- Advanced Filters -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+    <select [(ngModel)]="selectedCategory" class="border border-outline-variant rounded-xl px-4 py-3 bg-surface-container-lowest font-body text-on-surface focus:outline-none focus:border-primary text-sm">
+      <option value="">All Categories</option>
+      <option *ngFor="let category of categories" [value]="category.slug">{{ category.name }}</option>
+    </select>
+    <input [(ngModel)]="parish" class="border border-outline-variant rounded-xl px-4 py-3 bg-surface-container-lowest font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary text-sm" placeholder="Parish" />
+    <select [(ngModel)]="availability" class="border border-outline-variant rounded-xl px-4 py-3 bg-surface-container-lowest font-body text-on-surface focus:outline-none focus:border-primary text-sm">
+      <option *ngFor="let option of availabilityOptions" [value]="option.value">{{ option.label }}</option>
+    </select>
+    <select [(ngModel)]="sort" class="border border-outline-variant rounded-xl px-4 py-3 bg-surface-container-lowest font-body text-on-surface focus:outline-none focus:border-primary text-sm">
+      <option *ngFor="let option of sortOptions" [value]="option.value">Sort: {{ option.label }}</option>
+    </select>
+  </div>
+
+  <!-- Category Chips -->
+  <div class="flex flex-wrap gap-2 mb-6" *ngIf="!loadingCategories && categories.length">
+    <button (click)="selectCategory('')" [ngClass]="!selectedCategory ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'" class="text-sm font-semibold font-headline px-4 py-2 rounded-full border transition-all">All</button>
+    <button *ngFor="let category of categories" (click)="selectCategory(category.slug)"
+      [ngClass]="selectedCategory === category.slug ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'"
+      class="text-sm font-semibold font-headline px-4 py-2 rounded-full border transition-all">
+      {{ category.name }}
+      <span class="opacity-70 ml-1" *ngIf="category.tasker_count !== undefined">({{ category.tasker_count }})</span>
+    </button>
+  </div>
+
+  <!-- States -->
+  <div *ngIf="loadingTaskers" class="flex items-center gap-3 text-on-surface-variant font-body text-sm py-6">
+    <span class="material-symbols-outlined animate-spin">progress_activity</span> Finding taskers…
+  </div>
+  <div *ngIf="error" class="flex items-center gap-3 bg-error-container text-on-error-container rounded-xl px-4 py-3 mb-4 text-sm font-body">
+    <span class="material-symbols-outlined">error</span> {{ error }}
+  </div>
+  <div *ngIf="!loadingTaskers && !taskers.length && !error" class="text-center py-16">
+    <span class="material-symbols-outlined text-5xl text-outline block mb-3">person_search</span>
+    <p class="font-headline font-bold text-on-surface mb-1">No taskers found</p>
+    <p class="text-sm text-on-surface-variant font-body">Try adjusting your filters or searching a different area.</p>
+    <button (click)="clearFilters()" class="mt-4 text-primary font-bold font-headline hover:underline text-sm">Clear all filters</button>
+  </div>
+
+  <!-- Tasker Cards -->
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div *ngFor="let tasker of taskers" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 hover:shadow-lg transition-shadow flex flex-col">
+
+      <!-- Ranking badge -->
+      <div *ngIf="tasker.ranking_reason" class="inline-flex items-center gap-1 rounded-full bg-surface-container text-primary px-3 py-1 text-xs font-bold font-headline mb-3 self-start">
+        <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">verified</span>
+        {{ tasker.ranking_reason }}
+      </div>
+
+      <!-- Header: Avatar + Name -->
+      <div class="flex items-center gap-4 mb-3">
+        <div *ngIf="tasker.avatar_url" class="w-12 h-12 rounded-full overflow-hidden shrink-0 border-2 border-primary">
+          <img [src]="getImageUrl(tasker.avatar_url)" class="w-full h-full object-cover">
+        </div>
+        <div *ngIf="!tasker.avatar_url" class="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-on-primary font-black text-xl font-headline shrink-0">
+          {{ tasker.full_name?.charAt(0)?.toUpperCase() }}
+        </div>
+        <div class="flex-1 min-w-0">
+          <h2 class="font-headline font-bold text-on-surface text-base leading-tight">{{ tasker.full_name }}</h2>
+          <p *ngIf="tasker.city || tasker.parish" class="text-xs text-on-surface-variant font-body truncate">
+            <span class="material-symbols-outlined text-xs align-middle">location_on</span>
+            {{ tasker.city }}{{ tasker.parish ? ', ' + tasker.parish : '' }}
+          </p>
+        </div>
+        <div class="text-right shrink-0">
+          <p class="text-primary font-bold font-headline flex items-center gap-0.5">
+            <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+            {{ tasker.rating || 0 }}
+          </p>
+          <p class="text-xs text-on-surface-variant font-body">{{ tasker.completed_tasks || 0 }} jobs</p>
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <div class="flex flex-wrap gap-1.5 mb-3">
+        <span *ngFor="let category of tasker.categories" class="text-xs px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-body">{{ category.name }}</span>
+      </div>
+
+      <!-- Bio -->
+      <p class="text-sm text-on-surface-variant font-body line-clamp-2 mb-3 flex-1">{{ tasker.bio || 'No bio yet.' }}</p>
+
+      <!-- Stats Row -->
+      <div class="flex items-center justify-between text-sm mb-4">
+        <span class="font-bold text-primary font-headline">${{ tasker.hourly_rate || 0 }}/hr</span>
+        <span class="text-xs font-body text-on-surface-variant">{{ getAvailabilityLabel(tasker.availability || 'FLEXIBLE') }}</span>
+      </div>
+
+      <!-- Recent Review -->
+      <div *ngIf="tasker.recent_review_comment" class="bg-surface-container rounded-xl px-3 py-2 mb-4 text-sm">
+        <p class="text-on-surface-variant font-body text-xs uppercase tracking-widest font-headline mb-1">Latest Review</p>
+        <p class="text-on-surface font-body line-clamp-2 italic">"{{ tasker.recent_review_comment }}"</p>
+      </div>
+
+      <!-- CTA -->
+      <a [routerLink]="['/taskers', tasker.id]" class="flex items-center justify-center gap-2 w-full bg-primary text-on-primary font-headline font-bold py-2.5 rounded-xl hover:brightness-110 transition-all text-sm">
+        View Profile <span class="material-symbols-outlined text-sm">arrow_forward</span>
+      </a>
+    </div>
+  </div>
+
+</div>

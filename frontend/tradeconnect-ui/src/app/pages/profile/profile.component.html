@@ -1,0 +1,292 @@
+<div class="max-w-3xl mx-auto px-4 py-8">
+
+  <!-- Page Header -->
+  <div class="mb-8">
+    <h1 class="font-headline text-3xl font-extrabold text-on-surface">My Profile</h1>
+    <p class="text-on-surface-variant font-body mt-1">Manage your account settings and public profile.</p>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="error" class="flex items-center gap-3 bg-error-container text-on-error-container rounded-xl px-4 py-3 mb-6 text-sm font-body">
+    <span class="material-symbols-outlined text-lg">error</span> {{ error }}
+  </div>
+  <div *ngIf="loading" class="flex items-center gap-3 text-on-surface-variant font-body text-sm py-6">
+    <span class="material-symbols-outlined animate-spin">progress_activity</span> Loading profile…
+  </div>
+
+  <!-- Tasker Profile Form -->
+  <ng-container *ngIf="!loading && role === 'TASKER'; else customerView">
+
+    <!-- Profile Header Card -->
+    <div class="bg-primary p-6 rounded-2xl mb-6 flex items-center gap-5">
+      <div *ngIf="avatarUrl" class="w-16 h-16 rounded-full overflow-hidden shrink-0 border-2 border-on-primary">
+         <img [src]="getImageUrl(avatarUrl)" class="w-full h-full object-cover">
+      </div>
+      <div *ngIf="!avatarUrl" class="w-16 h-16 rounded-full bg-on-primary flex items-center justify-center text-primary text-2xl font-black font-headline shrink-0">
+        {{ user.full_name?.charAt(0)?.toUpperCase() || '?' }}
+      </div>
+      <div>
+        <p class="text-on-primary font-headline font-extrabold text-xl">{{ user.full_name }}</p>
+        <p class="text-on-primary/70 font-body text-sm">{{ user.email }}</p>
+        <span class="mt-1 inline-block bg-white/20 text-on-primary text-xs font-bold px-3 py-1 rounded-full font-headline">Tasker</span>
+      </div>
+    </div>
+
+    <!-- Earnings & Balance -->
+    <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-sm p-6 mb-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-headline font-bold text-on-surface text-lg mb-1 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">account_balance_wallet</span> Earnings &amp; Balance
+          </h2>
+          <p class="text-sm font-body text-on-surface-variant">Available funds from completed and released jobs.</p>
+        </div>
+        <div class="flex items-center gap-4">
+          <p class="font-headline text-3xl font-extrabold text-primary">${{ balance | number:'1.2-2' }}</p>
+          <button (click)="showWithdrawForm = !showWithdrawForm" [disabled]="balance <= 0" class="bg-primary text-on-primary font-headline font-bold px-5 py-2.5 rounded-xl hover:brightness-110 transition-colors disabled:opacity-50 flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">account_balance</span>
+            {{ showWithdrawForm ? 'Cancel' : 'Withdraw' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Bank details form -->
+      <div *ngIf="showWithdrawForm" class="mt-6 pt-6 border-t border-outline-variant/20">
+        <h3 class="font-headline font-bold text-on-surface mb-1">Withdraw Funds</h3>
+        <p class="text-sm font-body text-on-surface-variant mb-4">Enter your bank details to transfer your earnings directly to your account.</p>
+
+        <!-- Saved bank pill -->
+        <div *ngIf="hasSavedBank" class="mb-4">
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="useSavedBank" class="w-4 h-4 accent-primary" />
+            <span class="flex items-center gap-2 text-sm font-body text-on-surface">
+              <span class="material-symbols-outlined text-primary text-base">account_balance</span>
+              Use saved bank account &mdash; {{ savedBankDisplayName }}, ending in <strong>{{ savedBankAccountLast4 }}</strong>
+            </span>
+          </label>
+        </div>
+
+        <!-- Bank entry form -->
+        <div *ngIf="!useSavedBank" class="space-y-3 mb-4">
+          <div>
+            <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Bank Name</label>
+            <input type="text" [(ngModel)]="bankName" placeholder="e.g. National Commercial Bank" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Account Holder Name</label>
+            <input type="text" [(ngModel)]="bankAccountName" placeholder="Full name as it appears on your account" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Account Number</label>
+            <input type="text" [(ngModel)]="bankAccountNumber" placeholder="Your bank account number" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body font-mono text-on-surface focus:outline-none focus:border-primary transition-colors" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Branch / Sort Code</label>
+            <input type="text" [(ngModel)]="bankBranch" placeholder="e.g. New Kingston Branch or sort code" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer mt-1">
+            <input type="checkbox" [(ngModel)]="saveBankDetails" class="w-4 h-4 accent-primary" />
+            <span class="text-sm font-body text-on-surface-variant">Save bank details for future withdrawals</span>
+          </label>
+        </div>
+
+        <button (click)="withdrawBalance()" [disabled]="withdrawing" class="w-full bg-primary text-on-primary font-headline font-bold px-6 py-3.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex justify-center items-center gap-2">
+          <span *ngIf="withdrawing" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+          <span *ngIf="!withdrawing" class="material-symbols-outlined text-sm">send_money</span>
+          {{ withdrawing ? 'Processing Withdrawal...' : 'Withdraw $' + (balance | number:'1.2-2') }}
+        </button>
+        <p class="text-xs text-center text-outline font-body mt-2">&#x1F512; Your bank details are handled securely.</p>
+      </div>
+    </div>
+
+    <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-sm overflow-hidden">
+
+      <!-- Bio & Rate -->
+      <div class="px-6 py-5 border-b border-outline-variant/20">
+        <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">person</span> About You
+        </h2>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Bio</label>
+            <textarea [(ngModel)]="bio" rows="4" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" placeholder="Describe your services, experience, and specialties…"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Hourly Rate (JMD)</label>
+              <div class="flex items-center gap-2 border border-outline-variant rounded-xl px-4 py-3 bg-surface focus-within:border-primary transition-colors">
+                <span class="text-outline font-body text-sm">$</span>
+                <input [(ngModel)]="hourlyRate" type="number" min="0" class="flex-1 bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface font-body placeholder:text-outline" placeholder="e.g., 2500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Profile Photo</label>
+              <div class="flex items-center gap-4">
+                <div *ngIf="avatarUrl" class="w-16 h-16 rounded-full overflow-hidden shrink-0 border-2 border-primary bg-surface-container">
+                  <img [src]="getImageUrl(avatarUrl)" class="w-full h-full object-cover">
+                </div>
+                <div *ngIf="!avatarUrl" class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-outline shrink-0 border border-outline-variant border-dashed">
+                  <span class="material-symbols-outlined text-2xl">person</span>
+                </div>
+                <label class="flex-1 px-4 py-3 bg-surface-container-high hover:bg-surface-container-highest cursor-pointer font-bold text-sm text-on-surface rounded-xl transition-colors border border-outline-variant/30 text-center flex items-center justify-center gap-2">
+                  <span *ngIf="uploadingAvatar" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+                  {{ uploadingAvatar ? 'Uploading...' : 'Change Photo' }}
+                  <input type="file" class="hidden" accept="image/*" (change)="onAvatarSelected($event)" [disabled]="uploadingAvatar">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div class="px-6 py-5 border-b border-outline-variant/20">
+        <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">location_on</span> Location
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">City / Town</label>
+            <input [(ngModel)]="city" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" placeholder="e.g., Kingston" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Parish</label>
+            <input [(ngModel)]="parish" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" placeholder="e.g., St. Andrew" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Service Radius (km)</label>
+            <input [(ngModel)]="serviceRadiusKm" type="number" min="0" max="200" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" placeholder="e.g., 15" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Availability</label>
+            <select [(ngModel)]="availability" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors">
+              <option *ngFor="let option of availabilityOptions" [value]="option.value">{{ option.label }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Work Windows -->
+      <div class="px-6 py-5 border-b border-outline-variant/20">
+        <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">schedule</span> Preferred Work Windows
+        </h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <label *ngFor="let option of availabilityWindowOptions"
+            class="flex items-center gap-2 border rounded-xl px-3 py-2 cursor-pointer transition-colors"
+            [ngClass]="availabilityWindows.includes(option.value) ? 'border-primary bg-surface-container' : 'border-outline-variant bg-surface'"
+          >
+            <input type="checkbox" class="accent-primary" [checked]="availabilityWindows.includes(option.value)" (change)="toggleAvailabilityWindow(option.value, $any($event.target).checked)" />
+            <span class="text-sm font-body text-on-surface">{{ option.label }}</span>
+          </label>
+        </div>
+        <p class="text-xs text-on-surface-variant font-body mt-3">Pick the time windows you most often accept jobs in.</p>
+      </div>
+
+      <!-- Categories -->
+      <div class="px-6 py-5">
+        <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">category</span> Service Categories
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label *ngFor="let category of categories"
+            class="flex items-center gap-2 border rounded-xl px-3 py-2 cursor-pointer transition-colors"
+            [ngClass]="selectedCategoryIds.includes(category.id) ? 'border-primary bg-surface-container' : 'border-outline-variant bg-surface'"
+          >
+            <input type="checkbox" class="accent-primary" [checked]="selectedCategoryIds.includes(category.id)" (change)="toggleCategory(category.id, $any($event.target).checked)" />
+            <span class="text-sm font-body text-on-surface">{{ category.name }}</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save Button -->
+    <div class="mt-6 flex justify-end">
+      <button (click)="saveTaskerProfile()" [disabled]="saving" class="bg-primary text-on-primary font-headline font-bold px-8 py-3 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex items-center gap-2">
+        <span *ngIf="saving" class="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+        {{ saving ? 'Saving…' : 'Save Profile' }}
+      </button>
+    </div>
+  </ng-container>
+
+  <ng-template #customerView>
+    <div *ngIf="!loading" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm">
+      <div class="bg-primary p-6 flex items-center gap-5">
+        <div *ngIf="avatarUrl" class="w-16 h-16 rounded-full overflow-hidden shrink-0 border-2 border-on-primary">
+           <img [src]="getImageUrl(avatarUrl)" class="w-full h-full object-cover">
+        </div>
+        <div *ngIf="!avatarUrl" class="w-16 h-16 rounded-full bg-on-primary flex items-center justify-center text-primary text-2xl font-black font-headline shrink-0">
+          {{ user.full_name?.charAt(0)?.toUpperCase() || '?' }}
+        </div>
+        <div>
+          <p class="text-on-primary font-headline font-extrabold text-xl">{{ user.full_name }}</p>
+          <p class="text-on-primary/70 font-body text-sm">{{ user.email }}</p>
+          <span class="mt-1 inline-block bg-white/20 text-on-primary text-xs font-bold px-3 py-1 rounded-full font-headline">Customer</span>
+        </div>
+      </div>
+      
+      <div class="px-6 py-5 border-b border-outline-variant/20">
+        <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">person</span> Profile Details
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Profile Photo</label>
+            <div class="flex items-center gap-4">
+              <div *ngIf="avatarUrl" class="w-16 h-16 rounded-full overflow-hidden shrink-0 border-2 border-primary bg-surface-container">
+                <img [src]="getImageUrl(avatarUrl)" class="w-full h-full object-cover">
+              </div>
+              <div *ngIf="!avatarUrl" class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-outline shrink-0 border border-outline-variant border-dashed">
+                <span class="material-symbols-outlined text-2xl">person</span>
+              </div>
+              <label class="flex-1 px-4 py-3 bg-surface-container-high hover:bg-surface-container-highest cursor-pointer font-bold text-sm text-on-surface rounded-xl transition-colors border border-outline-variant/30 text-center flex items-center justify-center gap-2">
+                <span *ngIf="uploadingAvatar" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+                {{ uploadingAvatar ? 'Uploading...' : 'Change Photo' }}
+                <input type="file" class="hidden" accept="image/*" (change)="onAvatarSelected($event)" [disabled]="uploadingAvatar">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-5 border-b border-outline-variant/20">
+        <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">location_on</span> Default Location
+        </h2>
+        <p class="text-xs text-on-surface-variant font-body mb-3">Save your address to quickly autofill the location when posting new jobs.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">City / Town</label>
+            <input [(ngModel)]="city" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" placeholder="e.g., Kingston" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Parish</label>
+            <input [(ngModel)]="parish" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" placeholder="e.g., St. Andrew" />
+          </div>
+        </div>
+      </div>
+      
+    </div>
+
+    <!-- Save Button for Customers -->
+    <div class="mt-6 flex justify-end">
+      <button (click)="saveCustomerProfile()" [disabled]="saving" class="bg-primary text-on-primary font-headline font-bold px-8 py-3 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex items-center gap-2">
+        <span *ngIf="saving" class="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+        {{ saving ? 'Saving…' : 'Save Profile' }}
+      </button>
+    </div>
+  </ng-template>
+
+  <!-- Toast Notification -->
+  <div *ngIf="showToast" class="fixed bottom-6 right-6 bg-[#1b5e20] text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 z-50 transition-all" style="animation: slideUp 0.3s ease-out forwards;">
+    <span class="material-symbols-outlined">check_circle</span>
+    <span class="font-headline font-bold">{{ toastMessage }}</span>
+  </div>
+
+  <style>
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</div>

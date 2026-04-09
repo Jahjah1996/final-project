@@ -1,0 +1,295 @@
+<ng-container *ngIf="auth.isLoggedIn(); else publicLanding">
+  <ng-container *ngIf="role === 'TASKER'">
+    <div class="flex items-start justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold">Jobs</h1>
+        <p class="text-sm text-gray-600">
+          Browse open jobs and manage your assigned work.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex gap-2 mb-6">
+      <button
+        (click)="setTaskerTab('OPEN')"
+        class="text-sm px-4 py-2 rounded-full border transition-all font-headline font-semibold"
+        [ngClass]="taskerTab === 'OPEN' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'"
+      >
+        Open Jobs
+      </button>
+      <button
+        (click)="setTaskerTab('ASSIGNED')"
+        class="text-sm px-4 py-2 rounded-full border transition-all font-headline font-semibold"
+        [ngClass]="taskerTab === 'ASSIGNED' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'"
+      >
+        My Assigned Jobs ({{ assignedJobs.length }})
+      </button>
+    </div>
+
+    <div *ngIf="loading" class="text-gray-600">Loading jobs...</div>
+    <div *ngIf="error" class="bg-red-100 text-red-700 p-3 rounded mb-4">
+      {{ error }}
+    </div>
+
+    <div *ngIf="taskerTab === 'OPEN'">
+      <div *ngIf="!loading && !jobs.length && !error" class="text-sm text-gray-600">
+        No open jobs right now.
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div *ngFor="let job of jobs" class="bg-white rounded-lg shadow p-4 border">
+          <div
+            *ngIf="job.schedule_fit_reason"
+            class="mb-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
+            [ngClass]="getScheduleFitClasses(job.schedule_fit_score)"
+          >
+            {{ job.schedule_fit_reason }}<span *ngIf="job.schedule_fit_score"> ({{ job.schedule_fit_score }})</span>
+          </div>
+
+          <div class="flex items-start justify-between gap-3">
+            <h2 class="font-semibold">{{ job.title }}</h2>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full font-headline bg-primary-fixed text-on-primary-fixed">
+              {{ job.status || 'OPEN' }}
+            </span>
+          </div>
+
+          <p class="text-sm text-gray-700 mt-2 line-clamp-3">
+            {{ job.description }}
+          </p>
+
+          <div class="mt-3 space-y-1 text-sm text-gray-600">
+            <p>Preferred date: <span class="font-medium text-gray-800">{{ job.preferred_date ? (job.preferred_date | date:'mediumDate') : 'Flexible' }}</span></p>
+            <p>Preferred time: <span class="font-medium text-gray-800">{{ getPreferredTimeWindowLabel(job.preferred_time_window) }}</span></p>
+          </div>
+
+          <div class="flex items-center justify-between mt-4">
+            <p class="text-primary font-bold font-headline">${{ job.budget }}</p>
+            <a
+              [routerLink]="['/jobs', job.id]"
+              class="text-sm border px-3 py-2 rounded hover:bg-gray-50"
+            >
+              View
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="taskerTab === 'ASSIGNED'">
+      <div *ngIf="!assignedJobs.length" class="text-sm text-gray-600">
+        You don't have any assigned jobs yet.
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" *ngIf="assignedJobs.length">
+        <div *ngFor="let job of assignedJobs" class="bg-white rounded-lg shadow p-4 border">
+          <div class="flex items-start justify-between gap-3">
+            <h2 class="font-semibold">{{ job.title }}</h2>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full font-headline"
+              [ngClass]="!job.accepted_at && job.status === 'IN_PROGRESS' ? 'bg-amber-100 text-amber-800' : 'bg-secondary-container text-on-secondary-container'">
+              {{ !job.accepted_at && job.status === 'IN_PROGRESS' ? 'PENDING' : (job.status || 'IN_PROGRESS') }}
+            </span>
+          </div>
+
+          <p class="text-sm text-gray-700 mt-2 line-clamp-3">
+            {{ job.description }}
+          </p>
+
+          <div class="mt-3 space-y-1 text-sm text-gray-600">
+            <p>Preferred date: <span class="font-medium text-gray-800">{{ job.preferred_date ? (job.preferred_date | date:'mediumDate') : 'Flexible' }}</span></p>
+            <p>Preferred time: <span class="font-medium text-gray-800">{{ getPreferredTimeWindowLabel(job.preferred_time_window) }}</span></p>
+          </div>
+
+          <div class="flex items-center justify-between mt-4">
+            <p class="text-primary font-bold font-headline">${{ job.budget }}</p>
+            <a
+              [routerLink]="['/jobs', job.id]"
+              class="text-sm border px-3 py-2 rounded hover:bg-gray-50"
+            >
+              Open
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+
+</ng-container>
+
+<ng-template #publicLanding>
+<!-- Hero Section -->
+<header class="pt-20 lg:pt-32 pb-20 px-4 md:px-8 max-w-7xl mx-auto overflow-hidden">
+  <div class="grid lg:grid-cols-2 gap-16 items-center">
+    <div class="z-10">
+      <div class="flex items-center gap-4 mb-6">
+        <img src="assets/Gemini_Generated_Image_bgseixbgseixbgse.png" alt="Sort It Out logo" class="h-24 md:h-32 w-auto bg-white p-2 rounded-2xl shadow-md" />
+      </div>
+      <h1 class="font-headline text-5xl md:text-7xl font-extrabold text-on-surface leading-[1.1] tracking-tighter mb-6">
+          Sort It Out — find help for any task in <span class="text-primary italic">Jamaica.</span>
+      </h1>
+      <p class="text-xl text-on-surface-variant font-body mb-10 max-w-lg leading-relaxed">
+          From fixing a leak to renting power tools, we connect you with reliable locals who get the job done right.
+      </p>
+
+      <!-- Search Bar Container -->
+      <div class="bg-surface-container-lowest p-2 rounded-2xl shadow-[0_20px_50px_rgba(0,82,50,0.08)] flex flex-col md:flex-row gap-2 max-w-2xl font-body">
+        <div class="flex-1 flex items-center px-4 gap-3 bg-surface-container-low rounded-xl">
+          <span class="material-symbols-outlined text-outline">search</span>
+          <input class="w-full bg-transparent border-none focus:ring-0 py-4 text-on-surface placeholder:text-outline font-body" placeholder="Try 'Reliable helper in Mandeville'" type="text"/>
+        </div>
+        <button routerLink="/taskers" class="bg-secondary-container text-on-secondary-container px-8 py-4 rounded-xl font-bold font-headline hover:brightness-105 transition-all">
+            Search Tasks
+        </button>
+      </div>
+
+      <div class="mt-8 flex flex-wrap gap-4 text-sm font-medium text-on-surface-variant font-body">
+        <span class="py-1">Popular:</span>
+        <a routerLink="/taskers" class="px-3 py-1 bg-surface-container-high rounded-full hover:bg-primary hover:text-on-primary transition-colors">House Cleaning</a>
+        <a routerLink="/taskers" class="px-3 py-1 bg-surface-container-high rounded-full hover:bg-primary hover:text-on-primary transition-colors">Lawn Mowing</a>
+        <a routerLink="/taskers" class="px-3 py-1 bg-surface-container-high rounded-full hover:bg-primary hover:text-on-primary transition-colors">AC Repair</a>
+      </div>
+    </div>
+
+    <div class="relative hidden lg:block">
+      <div class="absolute -top-20 -right-20 w-96 h-96 bg-primary-fixed rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+      <div class="absolute -bottom-20 -left-20 w-96 h-96 bg-secondary-fixed rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+      
+      <div class="relative bg-surface-container-low rounded-[2.5rem] p-4 overflow-hidden shadow-2xl">
+        <img class="w-full h-[500px] object-cover rounded-[2rem]" alt="Professional cleaner working in modern Jamaican home" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBmWX0Gz-cF3P0xE5C51XhLIj8VRJbAD3VVVpFVSaTx4Kqvm_k7ktQZnu2E3vAPstFSeQu1C0YZ753MT0RK-xV7nP1PjlLfU_V4Zz8REb8cLKYRXtKJwm8TmUqploeUVZK-QM5aVKjsweZcnL2JXM1lxkRy-thtwMlNGoB_hl3KUXNXM0HtYewKfTVL7hxe-4fTEj5EeD91kk97s-qU54x-bHelBYR5u-7r8YICb6P0pqK3ho66Ujfh-ln9dNao4Wk68-WRxpn_h4Q"/>
+        
+        <div class="absolute bottom-10 left-10 right-10 bg-white/80 backdrop-blur-md p-6 rounded-2xl shadow-lg border border-white/20">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold font-headline">RJ</div>
+            <div>
+              <p class="font-bold text-on-surface font-headline">Ricardo J.</p>
+              <p class="text-xs text-on-surface-variant font-body">Top-rated Plumber • Kingston</p>
+            </div>
+            <div class="ml-auto flex items-center text-secondary font-bold font-headline">
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+              <span class="ml-1">4.9</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Categories Section (Bento Grid) -->
+<section class="bg-surface-container-low py-24 px-4 md:px-8">
+  <div class="max-w-7xl mx-auto">
+    <div class="flex justify-between items-end mb-12">
+      <div>
+        <h2 class="font-headline text-3xl font-extrabold tracking-tight text-on-surface mb-2">Service Categories</h2>
+        <p class="text-on-surface-variant font-body mb-0">Explore specialized help for every need.</p>
+      </div>
+      <a routerLink="/taskers" class="text-primary font-bold flex items-center gap-1 hover:underline font-headline">
+          View all <span class="material-symbols-outlined">arrow_right_alt</span>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div routerLink="/taskers" class="bg-surface-container-lowest p-8 rounded-xl shadow-sm border-b-4 border-primary hover:shadow-xl transition-all group cursor-pointer">
+        <div class="w-14 h-14 bg-surface-container flex items-center justify-center rounded-xl mb-6 group-hover:bg-primary transition-colors">
+          <span class="material-symbols-outlined text-primary text-3xl group-hover:text-on-primary">plumbing</span>
+        </div>
+        <h3 class="text-xl font-bold text-on-surface mb-2 font-headline">Plumbing</h3>
+        <p class="text-on-surface-variant text-sm leading-relaxed font-body">Fix leaks, install heaters, and unblock drains with certified experts.</p>
+      </div>
+
+      <div routerLink="/taskers" class="bg-surface-container-lowest p-8 rounded-xl shadow-sm border-b-4 border-primary hover:shadow-xl transition-all group cursor-pointer">
+        <div class="w-14 h-14 bg-surface-container flex items-center justify-center rounded-xl mb-6 group-hover:bg-primary transition-colors">
+          <span class="material-symbols-outlined text-primary text-3xl group-hover:text-on-primary">cleaning_services</span>
+        </div>
+        <h3 class="text-xl font-bold text-on-surface mb-2 font-headline">Cleaning</h3>
+        <p class="text-on-surface-variant text-sm leading-relaxed font-body">Deep house cleaning, office maintenance, and post-event cleanup.</p>
+      </div>
+
+      <div routerLink="/marketplace" class="bg-surface-container-lowest p-8 rounded-xl shadow-sm border-b-4 border-secondary-container hover:shadow-xl transition-all group cursor-pointer">
+        <div class="w-14 h-14 bg-surface-container flex items-center justify-center rounded-xl mb-6 group-hover:bg-secondary-container transition-colors">
+          <span class="material-symbols-outlined text-secondary text-3xl">handyman</span>
+        </div>
+        <h3 class="text-xl font-bold text-on-surface mb-2 font-headline">Tool Rental</h3>
+        <p class="text-on-surface-variant text-sm leading-relaxed font-body">Rent drills, saws, and landscaping gear without the ownership cost.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="py-24 px-4 md:px-8 max-w-7xl mx-auto">
+  <div class="text-center mb-20">
+    <h2 class="font-headline text-4xl font-extrabold tracking-tight text-on-surface mb-4">How it works</h2>
+    <div class="w-20 h-1.5 bg-secondary-container mx-auto rounded-full"></div>
+  </div>
+
+  <div class="relative grid md:grid-cols-3 gap-12">
+    <!-- Connector Line (Desktop Only) -->
+    <div class="hidden md:block absolute top-[2.5rem] left-20 right-20 h-0.5 bg-outline-variant/30 -z-10"></div>
+    
+    <div class="text-center space-y-6">
+      <div class="w-20 h-20 bg-primary text-on-primary rounded-full flex items-center justify-center mx-auto text-3xl font-black shadow-lg ring-8 ring-surface font-headline">1</div>
+      <div>
+        <h3 class="text-xl font-bold text-on-surface mb-3 font-headline">Post Your Task</h3>
+        <p class="text-on-surface-variant leading-relaxed font-body">Describe what you need help with. It's free and takes less than a minute.</p>
+      </div>
+    </div>
+
+    <div class="text-center space-y-6">
+      <div class="w-20 h-20 bg-primary text-on-primary rounded-full flex items-center justify-center mx-auto text-3xl font-black shadow-lg ring-8 ring-surface font-headline">2</div>
+      <div>
+        <h3 class="text-xl font-bold text-on-surface mb-3 font-headline">Choose Your Tasker</h3>
+        <p class="text-on-surface-variant leading-relaxed font-body">Review profiles, ratings, and quotes from local experts who are ready to help.</p>
+      </div>
+    </div>
+
+    <div class="text-center space-y-6">
+      <div class="w-20 h-20 bg-primary text-on-primary rounded-full flex items-center justify-center mx-auto text-3xl font-black shadow-lg ring-8 ring-surface font-headline">3</div>
+      <div>
+        <h3 class="text-xl font-bold text-on-surface mb-3 font-headline">Get It Done</h3>
+        <p class="text-on-surface-variant leading-relaxed font-body">Payment is held securely and only released when you're 100% satisfied.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Taskers -->
+<section class="bg-surface-container-high py-24 px-4 md:px-8">
+  <div class="max-w-4xl mx-auto">
+    <h2 class="font-headline text-3xl font-extrabold mb-12 text-center text-on-surface">Top Rated Helpers</h2>
+    <div class="space-y-6">
+      
+      <div class="bg-surface-container-lowest p-6 rounded-xl flex items-center gap-6 shadow-sm hover:shadow-md transition-shadow cursor-pointer" routerLink="/taskers">
+        <img class="w-16 md:w-20 h-16 md:h-20 rounded-full object-cover" alt="Portrait of a friendly Jamaican repair technician" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCKwhFJL17BMU-CeknKCdkQUd8VLFKjJ_Lfv6ta0JLNzEzGczfchS_HX6SGe31x_bQNCfzvyIsu4U6U6DHn3bAoguc-iWMBAgMNyu_odutSnEPA1AjIrgrrS5fZKsO3eQXxQn5lT9DJtBqTjNlpXMhYZe0tXMtlwao__au0-xayJrL3kpkLueXuQ37FKCPTWP4rV6kLOxsPizVySodbhfnaX_97KCK6ySpoK0CedK-cb04NTTzQZna_E_RasqkBHMaJhf0Q7HASM4o"/>
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <h4 class="font-bold text-lg font-headline text-on-surface">Andre W.</h4>
+            <span class="bg-primary-fixed text-on-primary-fixed text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">Verified</span>
+          </div>
+          <p class="text-on-surface-variant text-sm font-body">Specialist in Electrical & Small Appliance Repair</p>
+        </div>
+        <div class="text-right">
+          <p class="text-primary font-bold font-headline flex items-center justify-end"><span class="material-symbols-outlined text-[1rem] mr-0.5" style="font-variation-settings: 'FILL' 1;">star</span> 4.9</p>
+          <p class="text-xs text-on-surface-variant font-body">142 reviews</p>
+        </div>
+      </div>
+
+      <div class="bg-surface-container-lowest p-6 rounded-xl flex items-center gap-6 shadow-sm hover:shadow-md transition-shadow cursor-pointer" routerLink="/taskers">
+        <img class="w-16 md:w-20 h-16 md:h-20 rounded-full object-cover" alt="Female gardener smiling in a tropical garden" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA4F2FFDyjOONTYxSTNIksMIvWc5GCa6pLPP8qcpIX6QF97rIIU0rALSjDbqGyYs33g6L-Q3PGaIgylisFeirOSD3GqxEr_IfBD0t-xcMgC18PM8MKpUQ7fArLcfZOzGq1jYTuDHFdhFNg-S_b4vnu0uBNezpnLcXJAnMkVXgHzAYsFz-lHCPziH35O3quVlLTCnUPgbeKvCndbGYXVV7mD62cOVvm0MztSMYLKgjry3weG5j-euDYZjUuXY3uqmWMKyzjnEMRs5JQ"/>
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <h4 class="font-bold text-lg font-headline text-on-surface">Sasha K.</h4>
+            <span class="bg-primary-fixed text-on-primary-fixed text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">Verified</span>
+          </div>
+          <p class="text-on-surface-variant text-sm font-body">Landscaping & Garden Design Professional</p>
+        </div>
+        <div class="text-right">
+          <p class="text-primary font-bold font-headline flex items-center justify-end"><span class="material-symbols-outlined text-[1rem] mr-0.5" style="font-variation-settings: 'FILL' 1;">star</span> 5.0</p>
+          <p class="text-xs text-on-surface-variant font-body">89 reviews</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+</ng-template>

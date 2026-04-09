@@ -1,0 +1,100 @@
+:host {
+  display: block;
+}
+
+.landing-shell {
+  --landing-green: #12724f;
+  --landing-green-deep: #0f5a3f;
+  --landing-gold: #ffd22f;
+  --landing-navy: #0f2c5c;
+  --landing-cream: #f5f7ef;
+  --landing-ink: #112019;
+  background:
+    radial-gradient(circle at top left, rgba(189, 242, 216, 0.9), transparent 28%),
+    radial-gradient(circle at 85% 15%, rgba(255, 210, 47, 0.3), transparent 24%),
+    linear-gradient(180deg, #eef6f0 0%, #ffffff 26%, #ffffff 100%);
+}
+
+.landing-hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.28), transparent 32%),
+    radial-gradient(circle at 70% 20%, rgba(18, 114, 79, 0.12), transparent 18%);
+}
+
+.landing-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.04em;
+}
+
+.landing-logo-wrap {
+  position: relative;
+  padding: 0.2rem 0.4rem 0.35rem;
+}
+
+.landing-logo {
+  transform: scale(1.08);
+  filter: drop-shadow(0 16px 28px rgba(15, 44, 92, 0.08));
+}
+
+.landing-spotlight {
+  min-height: 100%;
+}
+
+.landing-mockup {
+  position: relative;
+  padding: 1rem;
+}
+
+.landing-mockup::before,
+.landing-mockup::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(18px);
+  opacity: 0.5;
+}
+
+.landing-mockup::before {
+  width: 10rem;
+  height: 10rem;
+  right: -1rem;
+  top: -1rem;
+  background: rgba(18, 114, 79, 0.18);
+}
+
+.landing-mockup::after {
+  width: 8rem;
+  height: 8rem;
+  left: -1rem;
+  bottom: 0;
+  background: rgba(255, 189, 92, 0.18);
+}
+
+.landing-panel {
+  position: relative;
+  border-radius: 2rem;
+  padding: 1.25rem;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(14px);
+}
+
+@media (max-width: 768px) {
+  .landing-shell {
+    border-radius: 1.5rem;
+  }
+
+  .landing-panel {
+    padding: 1rem;
+  }
+}

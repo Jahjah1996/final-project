@@ -1,0 +1,41 @@
+<div class="max-w-4xl mx-auto px-4 py-8">
+  <h1 class="font-headline text-3xl font-extrabold text-on-surface mb-2">Messages</h1>
+  <p class="text-on-surface-variant font-body mb-8">Chat securely with {{ role === 'CUSTOMER' ? 'Taskers' : 'Customers' }} about jobs and tools.</p>
+
+  <div *ngIf="loading" class="flex items-center gap-3 text-on-surface-variant font-body text-sm py-6">
+    <span class="material-symbols-outlined animate-spin">progress_activity</span> Loading inbox...
+  </div>
+
+  <div *ngIf="!loading && conversations.length === 0" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-12 text-center shadow-sm">
+    <div class="w-20 h-20 bg-surface-container rounded-full flex items-center justify-center mx-auto mb-4">
+      <span class="material-symbols-outlined text-4xl text-outline">forum</span>
+    </div>
+    <p class="font-headline font-bold text-lg text-on-surface mb-1">No conversations yet</p>
+    <p class="text-sm text-on-surface-variant font-body mb-6 max-w-sm mx-auto">When you reach out to someone or they message you, the chat will appear here.</p>
+    <div class="flex items-center justify-center gap-4">
+      <a *ngIf="role === 'CUSTOMER'" routerLink="/taskers" class="bg-primary text-on-primary font-headline font-bold px-6 py-2.5 rounded-xl text-sm hover:brightness-110 transition-all">Browse Taskers</a>
+      <a *ngIf="role === 'TASKER'" routerLink="/" class="bg-primary text-on-primary font-headline font-bold px-6 py-2.5 rounded-xl text-sm hover:brightness-110 transition-all">Find Jobs</a>
+    </div>
+  </div>
+
+  <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-sm overflow-hidden divide-y divide-outline-variant/20" *ngIf="!loading && conversations.length > 0">
+    <a *ngFor="let c of conversations" [routerLink]="['/conversation', c.id]" class="flex items-center gap-4 p-4 md:p-5 hover:bg-surface-container transition-colors block relative group">
+      
+      <div class="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center font-headline font-black text-xl shrink-0 group-hover:bg-primary group-hover:text-on-primary transition-colors">
+        {{ (c.job_title || c.tool_name || 'C').charAt(0).toUpperCase() }}
+      </div>
+
+      <div class="flex-1 min-w-0">
+        <div class="flex justify-between items-baseline mb-1 gap-2">
+          <p class="font-headline font-extrabold text-on-surface text-base truncate">{{ c.job_title || c.tool_name || ('Conversation #' + c.id) }}</p>
+          <span class="text-xs font-body text-on-surface-variant font-medium shrink-0">{{ (c.last_message_at || c.created_at) | date:'shortDate' }}</span>
+        </div>
+        <p class="text-sm font-body text-on-surface-variant truncate">{{ c.last_message || 'No messages yet in this thread. Say hi!' }}</p>
+      </div>
+
+      <div class="shrink-0 text-outline group-hover:text-primary transition-colors hidden sm:block">
+        <span class="material-symbols-outlined">chevron_right</span>
+      </div>
+    </a>
+  </div>
+</div>

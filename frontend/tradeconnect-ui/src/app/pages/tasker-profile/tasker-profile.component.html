@@ -1,0 +1,168 @@
+<div *ngIf="loading" class="flex items-center gap-3 text-on-surface-variant font-body text-sm py-6">
+  <span class="material-symbols-outlined animate-spin">progress_activity</span> Loading tasker profile...
+</div>
+<div *ngIf="error" class="flex items-center gap-3 bg-error-container text-on-error-container rounded-xl px-4 py-3 mb-4 text-sm font-body">
+  <span class="material-symbols-outlined">error</span> {{ error }}
+</div>
+
+<div *ngIf="tasker" class="max-w-4xl mx-auto px-4 py-8">
+  <div class="mb-6">
+    <a routerLink="/taskers" class="text-sm font-bold text-primary hover:underline font-headline flex items-center gap-1">
+      <span class="material-symbols-outlined text-sm">arrow_back</span> Browse Taskers
+    </a>
+  </div>
+
+  <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden shadow-sm mb-6 flex flex-col md:flex-row items-stretch">
+    <div class="bg-primary p-8 flex flex-col items-center justify-center md:w-64 shrink-0 text-center gap-3">
+      <div *ngIf="tasker.avatar_url" class="w-24 h-24 rounded-full overflow-hidden shrink-0 shadow-lg border-4 border-on-primary">
+        <img [src]="getImageUrl(tasker.avatar_url)" class="w-full h-full object-cover">
+      </div>
+      <div *ngIf="!tasker.avatar_url" class="w-24 h-24 rounded-full bg-on-primary flex items-center justify-center text-primary text-4xl font-black font-headline shrink-0 shadow-lg">
+        {{ tasker.full_name?.charAt(0)?.toUpperCase() || '?' }}
+      </div>
+      <div>
+        <p class="text-on-primary font-headline font-extrabold text-2xl leading-tight">{{ tasker.full_name }}</p>
+        <div class="flex items-center justify-center gap-1 text-on-primary mt-1 font-headline font-bold">
+          <span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">star</span>
+          {{ tasker.rating || 0 }} <span class="text-sm font-body font-normal opacity-80 ml-1">rating</span>
+        </div>
+      </div>
+      <p *ngIf="currentUserId !== tasker.id" class="text-on-primary/70 font-body text-sm bg-on-primary/10 px-3 py-1 rounded-full mt-2">{{ tasker.email }}</p>
+    </div>
+    
+    <div class="p-6 md:p-8 flex-1 flex flex-col justify-between">
+      <div>
+        <h2 class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-2">About</h2>
+        <p class="text-on-surface font-body leading-relaxed whitespace-pre-wrap">{{ tasker.bio || 'No bio available yet.' }}</p>
+      </div>
+      
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1">Rate</p>
+          <p class="font-headline font-extrabold text-primary text-xl">${{ tasker.hourly_rate || 0 }}<span class="text-sm font-body text-on-surface-variant font-normal">/hr</span></p>
+        </div>
+        <div>
+          <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1">Jobs Done</p>
+          <p class="font-headline font-bold text-on-surface text-xl">{{ tasker.completed_tasks || 0 }}</p>
+        </div>
+        <div class="col-span-2">
+          <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-2">Services</p>
+          <div class="flex flex-wrap gap-1.5" *ngIf="tasker.categories?.length">
+            <span *ngFor="let category of tasker.categories" class="text-xs font-bold px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-headline">{{ category.name }}</span>
+          </div>
+          <span *ngIf="!tasker.categories?.length" class="text-sm text-on-surface-variant font-body">None specified</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+      
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-surface-container-lowest border border-outline-variant/30 p-5 rounded-2xl flex items-start gap-4">
+          <span class="material-symbols-outlined text-primary text-2xl">verified_user</span>
+          <div>
+            <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1">Customer Trust</p>
+            <p class="font-body font-semibold text-on-surface">{{ getReviewSummary() }}</p>
+          </div>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline-variant/30 p-5 rounded-2xl flex items-start gap-4">
+          <span class="material-symbols-outlined text-primary text-2xl">location_on</span>
+          <div>
+            <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1">Operating In</p>
+            <p class="font-body font-semibold text-on-surface">{{ tasker.city || 'Not set' }}<span *ngIf="tasker.parish">, {{ tasker.parish }}</span></p>
+          </div>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline-variant/30 p-5 rounded-2xl flex items-start gap-4">
+          <span class="material-symbols-outlined text-primary text-2xl">event_available</span>
+          <div>
+            <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1">Schedule</p>
+            <p class="font-body font-semibold text-on-surface">{{ getAvailabilityLabel(tasker.availability || 'FLEXIBLE') }}</p>
+          </div>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline-variant/30 p-5 rounded-2xl flex items-start gap-4">
+          <span class="material-symbols-outlined text-primary text-2xl">schedule</span>
+          <div>
+            <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1">Work Windows</p>
+            <p class="font-body font-semibold text-on-surface">{{ getAvailabilityWindowsLabel(tasker.availability_windows) }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-surface-container-lowest border border-outline-variant/30 p-6 rounded-2xl">
+        <h2 class="font-headline font-bold text-on-surface text-lg flex items-center gap-2 mb-4">
+          <span class="material-symbols-outlined text-primary">handyman</span> Tools &amp; Equipment
+        </h2>
+        <div *ngIf="!tasker.tools?.length" class="text-sm font-body text-on-surface-variant bg-surface px-4 py-6 rounded-xl text-center border border-outline-variant/20">
+          No tools listed for rent or sale.
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3" *ngIf="tasker.tools?.length">
+          <div *ngFor="let tool of tasker.tools" class="bg-surface-container p-4 rounded-xl border border-outline-variant/20 hover:border-primary/50 transition-colors">
+            <div class="flex justify-between items-start gap-2 mb-2">
+              <p class="font-headline font-bold text-on-surface">{{ tool.name }}</p>
+              <p class="font-headline font-extrabold text-primary text-sm">${{ tool.price }}</p>
+            </div>
+            <p class="text-xs font-body text-on-surface-variant line-clamp-2">{{ tool.description }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-surface-container-lowest border border-outline-variant/30 p-6 rounded-2xl">
+        <h2 class="font-headline font-bold text-on-surface text-lg flex items-center gap-2 mb-4">
+          <span class="material-symbols-outlined text-primary">rate_review</span> Customer Reviews
+        </h2>
+
+        <div *ngIf="loadingReviews" class="text-sm font-body text-on-surface-variant flex items-center gap-2 mb-4 px-2">
+           <span class="material-symbols-outlined animate-spin text-sm">progress_activity</span> Loading reviews...
+        </div>
+
+        <div *ngIf="!loadingReviews && !reviews.length && !tasker.recent_review_comment" class="text-sm font-body text-on-surface-variant bg-surface px-4 py-8 rounded-xl text-center border border-outline-variant/20">
+          <span class="material-symbols-outlined text-3xl mb-2 text-outline">reviews</span>
+          <p>No reviews yet.</p>
+        </div>
+
+        <div class="space-y-4">
+          <div *ngFor="let review of reviews" class="bg-surface p-4 rounded-xl border border-outline-variant/20 flex gap-4">
+            <div class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-bold font-headline shrink-0">
+              {{ review.reviewer_name?.charAt(0)?.toUpperCase() }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2 mb-1">
+                <div>
+                  <p class="font-headline font-bold text-on-surface text-sm">{{ review.reviewer_name }}</p>
+                  <p class="text-xs font-body text-on-surface-variant">{{ review.job_title }}</p>
+                </div>
+                <div class="flex items-center gap-0.5 text-primary">
+                  <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+                  <span class="text-sm font-bold font-headline">{{ review.rating }}</span>
+                </div>
+              </div>
+              <p *ngIf="review.comment" class="text-sm font-body text-on-surface mt-2 whitespace-pre-wrap leading-relaxed">{{ review.comment }}</p>
+              <p class="text-xs font-body text-on-surface-variant mt-2">{{ review.created_at | date:'longDate' }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sticky top-6">
+        <div *ngIf="currentUserId === tasker.id" class="flex items-start gap-3 bg-[#e8f5e9] text-[#1b5e20] p-4 rounded-xl border border-primary/20 text-sm font-body shadow-sm mb-4">
+          <span class="material-symbols-outlined">visibility</span>
+          <div>
+            <p class="font-bold">This is your public profile.</p>
+            <p class="mt-1 opacity-90">Customers see this when browsing taskers.</p>
+          </div>
+        </div>
+
+        <button *ngIf="currentUserId !== tasker.id" (click)="contactTasker()" [disabled]="isCreatingConversation" class="w-full bg-primary text-on-primary font-headline font-bold py-4 rounded-2xl hover:brightness-110 transition-all disabled:opacity-60 flex items-center justify-center gap-2 shadow-sm text-lg mb-4">
+          <span class="material-symbols-outlined">chat</span>
+          {{ isCreatingConversation ? 'Opening chat...' : 'Message Tasker' }}
+        </button>
+        
+        <p *ngIf="currentUserId !== tasker.id" class="text-center text-xs font-body text-on-surface-variant">Messages are secure and encrypted.</p>
+      </div>
+    </div>
+  </div>
+</div>

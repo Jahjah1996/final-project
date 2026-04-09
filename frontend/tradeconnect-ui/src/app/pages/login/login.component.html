@@ -1,0 +1,102 @@
+<div class="min-h-screen flex">
+
+  <!-- Brand Panel -->
+  <div class="hidden lg:flex w-1/2 bg-primary flex-col justify-between p-12">
+    <a routerLink="/" class="flex items-center gap-3">
+      <img src="assets/Gemini_Generated_Image_bgseixbgseixbgse.png" alt="Sort It Out logo" class="h-12 w-12 object-cover rounded-xl shadow-sm bg-white p-0.5" />
+      <span class="text-2xl font-black text-on-primary font-headline tracking-tight">Sort It Out</span>
+    </a>
+
+    <div class="space-y-6">
+      <h2 class="font-headline text-4xl font-extrabold text-on-primary leading-tight">
+        Jamaica's local task marketplace.
+      </h2>
+      <p class="text-on-primary/80 font-body text-lg leading-relaxed">
+        Connect with trusted taskers for any job — from home repairs to errands. Fast, local, and reliable.
+      </p>
+      <div class="flex flex-col gap-3 mt-4">
+        <div class="flex items-center gap-3 text-on-primary/90 font-body">
+          <span class="material-symbols-outlined text-on-primary/70">verified</span>
+          <span>Verified local taskers</span>
+        </div>
+        <div class="flex items-center gap-3 text-on-primary/90 font-body">
+          <span class="material-symbols-outlined text-on-primary/70">chat</span>
+          <span>Real-time messaging</span>
+        </div>
+        <div class="flex items-center gap-3 text-on-primary/90 font-body">
+          <span class="material-symbols-outlined text-on-primary/70">smart_toy</span>
+          <span>AI-powered job matching</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-on-primary/50 font-body text-sm">© 2026 Sort It Out Jamaica</p>
+  </div>
+
+  <!-- Form Panel -->
+  <div class="flex-1 flex flex-col justify-center items-center px-6 py-12 bg-surface">
+    <div class="w-full max-w-md">
+
+      <!-- Mobile Logo -->
+      <div class="flex items-center gap-3 mb-10 lg:hidden">
+        <img src="assets/Gemini_Generated_Image_bgseixbgseixbgse.png" alt="Sort It Out logo" class="h-10 w-10 object-cover rounded-lg shadow-sm bg-white p-0.5" />
+        <span class="text-xl font-black text-primary font-headline">Sort It Out</span>
+      </div>
+
+      <h1 class="font-headline text-3xl font-extrabold text-on-surface mb-2">Welcome back</h1>
+      <p class="text-on-surface-variant font-body mb-8">Sign in to your account to continue.</p>
+
+      <!-- Error -->
+      <div *ngIf="error" class="flex items-center gap-3 bg-error-container text-on-error-container rounded-xl px-4 py-3 mb-6 text-sm font-body">
+        <span class="material-symbols-outlined text-lg">error</span>
+        <span>{{ error }}</span>
+      </div>
+
+      <!-- Email Field -->
+      <div class="mb-4">
+        <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Email address</label>
+        <div class="flex items-center gap-3 border border-outline-variant rounded-xl px-4 py-3 bg-surface-container-lowest focus-within:border-primary transition-colors">
+          <span class="material-symbols-outlined text-outline text-xl">mail</span>
+          <input
+            [(ngModel)]="email"
+            type="email"
+            placeholder="you@example.com"
+            class="flex-1 bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface font-body placeholder:text-outline text-sm"
+          />
+        </div>
+      </div>
+
+      <!-- Password Field -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="block text-sm font-semibold text-on-surface font-body">Password</label>
+          <a routerLink="/forgot-password" class="text-sm font-medium text-primary hover:underline font-body">Forgot password?</a>
+        </div>
+        <div class="flex items-center gap-3 border border-outline-variant rounded-xl px-4 py-3 bg-surface-container-lowest focus-within:border-primary transition-colors">
+          <span class="material-symbols-outlined text-outline text-xl">lock</span>
+          <input
+            [(ngModel)]="password"
+            type="password"
+            placeholder="••••••••"
+            class="flex-1 bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface font-body placeholder:text-outline text-sm"
+          />
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button
+        (click)="login()"
+        [disabled]="loading"
+        class="w-full bg-primary text-on-primary font-headline font-bold py-3.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+      >
+        <span *ngIf="loading" class="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+        {{ loading ? 'Signing in…' : 'Sign In' }}
+      </button>
+
+      <p class="text-center text-sm text-on-surface-variant font-body mt-6">
+        Don't have an account?
+        <a routerLink="/register" class="text-primary font-bold hover:underline ml-1">Create one</a>
+      </p>
+    </div>
+  </div>
+</div>

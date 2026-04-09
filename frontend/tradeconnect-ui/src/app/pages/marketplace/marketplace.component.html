@@ -1,0 +1,65 @@
+<!-- Page Header -->
+<div class="flex items-start justify-between gap-4 mb-8">
+  <div>
+    <h1 class="font-headline text-3xl font-extrabold text-on-surface">Tool Marketplace</h1>
+    <p class="text-on-surface-variant font-body mt-1">Buy or rent tools from local tradesmen.</p>
+  </div>
+  <a routerLink="/list-tool" class="flex items-center gap-2 bg-primary text-on-primary font-headline font-bold px-5 py-2.5 rounded-xl hover:brightness-110 transition-all text-sm">
+    <span class="material-symbols-outlined text-lg">add</span>
+    List a Tool
+  </a>
+</div>
+
+<!-- Filter Bar -->
+<div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 mb-6 flex flex-col md:flex-row items-center gap-3">
+  <div class="flex-1 flex items-center gap-3 bg-surface-container-low rounded-xl px-4">
+    <span class="material-symbols-outlined text-outline">search</span>
+    <input [(ngModel)]="search" (input)="applyFilters()" class="w-full bg-transparent border-none focus:ring-0 py-3 text-on-surface font-body placeholder:text-outline" placeholder="Search tools…" />
+  </div>
+  <select [(ngModel)]="typeFilter" (change)="applyFilters()" class="border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface focus:outline-none focus:border-primary text-sm">
+    <option value="ALL">All types</option>
+    <option value="RENT">For Rent</option>
+    <option value="SALE">For Sale</option>
+  </select>
+  <p class="text-sm text-on-surface-variant font-body shrink-0">{{ filteredTools.length }} result{{ filteredTools.length === 1 ? '' : 's' }}</p>
+</div>
+
+<!-- Empty State -->
+<div *ngIf="!filteredTools.length" class="text-center py-16 bg-surface-container-lowest border border-outline-variant/30 rounded-2xl">
+  <span class="material-symbols-outlined text-5xl text-outline block mb-3">construction</span>
+  <p class="font-headline font-bold text-on-surface mb-1">No tools found</p>
+  <p class="text-sm text-on-surface-variant font-body">Be the first to list a tool or adjust your filters.</p>
+</div>
+
+<!-- Tool Cards -->
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+  <div *ngFor="let tool of filteredTools" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 hover:shadow-lg transition-shadow flex flex-col">
+
+    <!-- Image -->
+    <div *ngIf="tool.image_url" class="w-full h-40 bg-surface-container rounded-xl mb-4 overflow-hidden shrink-0">
+      <img [src]="getImageUrl(tool.image_url)" class="w-full h-full object-cover" />
+    </div>
+
+    <!-- Icon Placeholder -->
+    <div *ngIf="!tool.image_url" class="w-14 h-14 bg-surface-container rounded-xl flex items-center justify-center mb-4 shrink-0">
+      <span class="material-symbols-outlined text-primary text-3xl">build</span>
+    </div>
+
+    <div class="flex items-start justify-between gap-2 mb-2">
+      <h2 class="font-headline font-bold text-on-surface text-base leading-tight">{{ tool.name }}</h2>
+      <span class="text-xs font-bold px-2.5 py-1 rounded-full font-headline shrink-0"
+        [ngClass]="tool.type === 'RENT' ? 'bg-[#f3e5f5] text-[#7b1fa2]' : 'bg-secondary-fixed text-on-secondary-container'">
+        {{ tool.type === 'RENT' ? 'For Rent' : 'For Sale' }}
+      </span>
+    </div>
+
+    <p class="text-sm text-on-surface-variant font-body line-clamp-3 flex-1 mb-4">{{ tool.description }}</p>
+
+    <div class="flex items-center justify-between mt-auto">
+      <p class="font-headline font-extrabold text-primary text-xl">${{ tool.price }}</p>
+      <a [routerLink]="['/tools', tool.id]" class="flex items-center gap-1.5 text-sm font-bold text-primary font-headline hover:underline">
+        View <span class="material-symbols-outlined text-sm">arrow_forward</span>
+      </a>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,92 @@
+<div class="max-w-2xl mx-auto px-4 py-8">
+
+  <!-- Page Header -->
+  <div class="mb-8">
+    <p class="text-xs font-bold uppercase tracking-widest text-outline font-headline mb-1">
+      <a routerLink="/my-jobs" class="hover:text-primary transition-colors">My Jobs</a> &rsaquo; New
+    </p>
+    <h1 class="font-headline text-3xl font-extrabold text-on-surface">Post a Job</h1>
+    <p class="text-on-surface-variant font-body mt-1">Describe the work, your budget, and when you need it done.</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="errorMsg" class="flex items-center gap-3 bg-error-container text-on-error-container rounded-xl px-4 py-3 mb-6 text-sm font-body">
+    <span class="material-symbols-outlined text-lg">error</span>
+    <span>{{ errorMsg }}</span>
+  </div>
+
+  <!-- Form Card -->
+  <form [formGroup]="jobForm" (ngSubmit)="submit()" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-sm overflow-hidden">
+
+    <!-- Section: Basics -->
+    <div class="px-6 py-5 border-b border-outline-variant/20">
+      <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary">description</span> Job Details
+      </h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Job Title</label>
+          <input formControlName="title" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" [ngClass]="{'border-error': jobForm.get('title')?.invalid && jobForm.get('title')?.touched}" placeholder="e.g., Fix leaking sink in kitchen" />
+          <p *ngIf="jobForm.get('title')?.invalid && jobForm.get('title')?.touched" class="text-error text-xs mt-1 font-semibold">Title is required.</p>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Description</label>
+          <textarea formControlName="description" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" [ngClass]="{'border-error': jobForm.get('description')?.invalid && jobForm.get('description')?.touched}" rows="4" placeholder="Explain what needs to be done..."></textarea>
+           <p *ngIf="jobForm.get('description')?.invalid && jobForm.get('description')?.touched" class="text-error text-xs mt-1 font-semibold">Description is required.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section: Budget & Location -->
+    <div class="px-6 py-5 border-b border-outline-variant/20">
+      <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary">attach_money</span> Budget & Location
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Budget (JMD)</label>
+          <div class="flex items-center gap-2 border border-outline-variant rounded-xl px-4 py-3 bg-surface focus-within:border-primary transition-colors" [ngClass]="{'border-error': jobForm.get('budget')?.invalid && jobForm.get('budget')?.touched}">
+            <span class="text-outline font-body text-sm">$</span>
+            <input formControlName="budget" type="number" class="flex-1 bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface font-body placeholder:text-outline" placeholder="e.g., 5000" />
+          </div>
+          <p *ngIf="jobForm.get('budget')?.invalid && jobForm.get('budget')?.touched" class="text-error text-xs mt-1 font-semibold">Valid budget > $0 is required.</p>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Location (optional)</label>
+          <div class="flex items-center gap-2 border border-outline-variant rounded-xl px-4 py-3 bg-surface focus-within:border-primary transition-colors">
+            <span class="material-symbols-outlined text-outline text-xl">location_on</span>
+            <input formControlName="location" class="flex-1 bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface font-body placeholder:text-outline" placeholder="e.g., Kingston" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section: Schedule -->
+    <div class="px-6 py-5">
+      <h2 class="font-headline font-bold text-on-surface mb-4 flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary">calendar_month</span> Schedule
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Preferred Date (optional)</label>
+          <input formControlName="preferredDate" type="date" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Preferred Time Window</label>
+          <select formControlName="preferredTimeWindow" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors">
+            <option *ngFor="let option of timeWindowOptions" [value]="option.value">{{ option.label }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="px-6 py-5 bg-surface border-t border-outline-variant/20 flex items-center justify-end gap-4 rounded-b-2xl">
+      <a routerLink="/my-jobs" class="text-sm font-semibold text-on-surface-variant hover:text-on-surface font-body transition-colors">Cancel</a>
+      <button type="submit" [disabled]="isSubmitting" class="bg-primary text-on-primary font-headline font-bold px-8 py-3 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex items-center gap-2 cursor-pointer">
+        <span *ngIf="isSubmitting" class="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+        {{ isSubmitting ? 'Posting…' : 'Post Job' }}
+      </button>
+    </div>
+  </form>
+</div>

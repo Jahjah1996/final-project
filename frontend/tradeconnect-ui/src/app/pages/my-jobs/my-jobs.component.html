@@ -1,0 +1,91 @@
+<!-- Page Header -->
+<div class="flex items-start justify-between gap-4 mb-8">
+  <div>
+    <h1 class="font-headline text-3xl font-extrabold text-on-surface">My Jobs</h1>
+    <p class="text-on-surface-variant font-body mt-1">Track applicants, hired taskers, and what each job needs next.</p>
+  </div>
+  <a routerLink="/post-job" class="flex items-center gap-2 bg-primary text-on-primary font-headline font-bold px-5 py-2.5 rounded-xl hover:brightness-110 transition-all text-sm">
+    <span class="material-symbols-outlined text-lg">add</span>
+    Post a Job
+  </a>
+</div>
+
+<!-- Stat Cards -->
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-8">
+  <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4">
+    <p class="text-xs uppercase tracking-widest text-outline font-headline mb-1">Showing</p>
+    <p class="text-3xl font-extrabold text-on-surface font-headline">{{ totalJobs }}</p>
+    <p class="text-xs text-on-surface-variant font-body mt-1">{{ selectedFilter === 'ALL' ? 'All jobs' : selectedFilter }}</p>
+  </div>
+  <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4">
+    <p class="text-xs uppercase tracking-widest text-outline font-headline mb-1">Open</p>
+    <p class="text-3xl font-extrabold text-primary font-headline">{{ openJobs }}</p>
+  </div>
+  <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4">
+    <p class="text-xs uppercase tracking-widest text-outline font-headline mb-1">In Progress</p>
+    <p class="text-3xl font-extrabold text-secondary font-headline">{{ inProgressJobs }}</p>
+  </div>
+  <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4">
+    <p class="text-xs uppercase tracking-widest text-outline font-headline mb-1">Completed</p>
+    <p class="text-3xl font-extrabold text-on-surface font-headline">{{ completedJobs }}</p>
+  </div>
+  <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4">
+    <p class="text-xs uppercase tracking-widest text-outline font-headline mb-1">Action Needed</p>
+    <p class="text-3xl font-extrabold text-error font-headline">{{ actionNeededJobs }}</p>
+  </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="flex flex-wrap gap-2 mb-6">
+  <button (click)="loadJobs('ALL')" [ngClass]="selectedFilter === 'ALL' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'" class="text-sm font-semibold font-headline px-4 py-2 rounded-full border transition-all">All</button>
+  <button (click)="loadJobs('OPEN')" [ngClass]="selectedFilter === 'OPEN' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'" class="text-sm font-semibold font-headline px-4 py-2 rounded-full border transition-all">Open</button>
+  <button (click)="loadJobs('IN_PROGRESS')" [ngClass]="selectedFilter === 'IN_PROGRESS' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'" class="text-sm font-semibold font-headline px-4 py-2 rounded-full border transition-all">In Progress</button>
+  <button (click)="loadJobs('COMPLETED')" [ngClass]="selectedFilter === 'COMPLETED' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'" class="text-sm font-semibold font-headline px-4 py-2 rounded-full border transition-all">Completed</button>
+</div>
+
+<!-- States -->
+<div *ngIf="loading" class="flex items-center gap-3 text-on-surface-variant font-body text-sm py-6">
+  <span class="material-symbols-outlined animate-spin">progress_activity</span> Loading your jobs…
+</div>
+<div *ngIf="error" class="flex items-center gap-3 bg-error-container text-on-error-container rounded-xl px-4 py-3 mb-4 text-sm font-body">
+  <span class="material-symbols-outlined">error</span> {{ error }}
+</div>
+<div *ngIf="!loading && !jobs.length && !error" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-8 text-center">
+  <span class="material-symbols-outlined text-4xl text-outline mb-3 block">work_off</span>
+  <p class="font-headline font-bold text-on-surface mb-1">No jobs yet</p>
+  <p class="text-sm text-on-surface-variant font-body mb-4">Post your first job and get help from trusted local taskers.</p>
+  <a routerLink="/post-job" class="inline-flex items-center gap-2 bg-primary text-on-primary font-headline font-bold px-5 py-2.5 rounded-xl text-sm hover:brightness-110 transition-all">
+    <span class="material-symbols-outlined text-lg">add</span> Post a Job
+  </a>
+</div>
+
+<!-- Job Cards -->
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  <div *ngFor="let job of jobs" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 hover:shadow-md transition-shadow flex flex-col">
+    <div class="flex items-start justify-between gap-3 mb-3">
+      <h2 class="font-headline font-bold text-on-surface text-base leading-tight">{{ job.title }}</h2>
+      <span class="text-xs font-bold px-2.5 py-1 rounded-full font-headline shrink-0" [ngClass]="getStatusClasses(job)">{{ job.status || 'OPEN' }}</span>
+    </div>
+
+    <p class="text-sm text-on-surface-variant font-body line-clamp-2 mb-3">{{ job.description }}</p>
+
+    <div class="bg-surface-container rounded-xl px-3 py-2 mb-3">
+      <p class="text-xs uppercase tracking-widest text-outline font-headline mb-0.5">Next Step</p>
+      <p class="text-sm font-semibold text-on-surface font-body">{{ getLifecycleNote(job) }}</p>
+    </div>
+
+    <div class="text-sm text-on-surface-variant font-body space-y-1 mt-1 flex-1">
+      <p><span class="text-outline">Budget:</span> <span class="font-semibold text-on-surface">${{ job.budget }}</span></p>
+      <p><span class="text-outline">Location:</span> <span class="font-semibold text-on-surface">{{ job.location || 'Not provided' }}</span></p>
+      <p><span class="text-outline">Applications:</span> <span class="font-semibold text-on-surface">{{ job.applications_count || 0 }}</span></p>
+      <p *ngIf="job.assigned_tasker_name">
+        <span class="text-outline">Tasker:</span>
+        <span class="font-semibold text-on-surface ml-1">{{ job.assigned_tasker_name }}</span>
+      </p>
+    </div>
+
+    <a [routerLink]="['/jobs', job.id]" class="inline-flex items-center gap-1.5 mt-4 text-sm font-bold text-primary font-headline hover:underline">
+      View Details <span class="material-symbols-outlined text-sm">arrow_forward</span>
+    </a>
+  </div>
+</div>

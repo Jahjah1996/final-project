@@ -1,0 +1,370 @@
+<div class="max-w-7xl mx-auto px-4 py-8">
+  <!-- Header -->
+  <div class="mb-8">
+    <h1 class="font-headline text-3xl font-extrabold text-on-surface flex items-center gap-3">
+      <span class="material-symbols-outlined text-primary text-4xl">admin_panel_settings</span>
+      Admin Dashboard
+    </h1>
+    <p class="text-on-surface-variant font-body mt-1">Manage reports, reviews, and user conduct on the platform.</p>
+  </div>
+
+  <!-- Section Switcher -->
+  <div class="flex gap-2 mb-8 border-b border-outline-variant/30 pb-0">
+    <button (click)="showSection('reports')"
+      class="relative flex items-center gap-2 px-5 py-3 text-sm font-headline font-bold transition-colors"
+      [ngClass]="activeSection === 'reports' ? 'text-primary border-b-2 border-primary -mb-px' : 'text-on-surface-variant hover:text-on-surface'">
+      <span class="material-symbols-outlined text-base">flag</span>
+      Reports
+      <span *ngIf="countByStatus('PENDING') > 0" class="bg-error text-on-error text-[10px] font-bold rounded-full h-4 px-1.5 flex items-center justify-center">{{ countByStatus('PENDING') }}</span>
+    </button>
+    <button (click)="showSection('reviews')"
+      class="relative flex items-center gap-2 px-5 py-3 text-sm font-headline font-bold transition-colors"
+      [ngClass]="activeSection === 'reviews' ? 'text-primary border-b-2 border-primary -mb-px' : 'text-on-surface-variant hover:text-on-surface'">
+      <span class="material-symbols-outlined text-base">star</span>
+      Reviews
+      <span *ngIf="reviews.length" class="bg-surface-container text-on-surface-variant text-[10px] font-bold rounded-full h-4 px-1.5 flex items-center justify-center">{{ reviews.length }}</span>
+    </button>
+    <button (click)="showSection('approvals')"
+      class="relative flex items-center gap-2 px-5 py-3 text-sm font-headline font-bold transition-colors"
+      [ngClass]="activeSection === 'approvals' ? 'text-primary border-b-2 border-primary -mb-px' : 'text-on-surface-variant hover:text-on-surface'">
+      <span class="material-symbols-outlined text-base">how_to_reg</span>
+      Approvals
+      <span *ngIf="approvals.length" class="bg-error text-on-error text-[10px] font-bold rounded-full h-4 px-1.5 flex items-center justify-center">{{ approvals.length }}</span>
+    </button>
+  </div>
+
+  <!-- =================== REPORTS SECTION =================== -->
+  <ng-container *ngIf="activeSection === 'reports'">
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+      <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 shadow-sm">
+        <p class="text-xs font-headline font-bold text-outline uppercase tracking-wider mb-1">Total Reports</p>
+        <p class="font-headline text-2xl font-extrabold text-on-surface">{{ reports.length }}</p>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 shadow-sm">
+        <p class="text-xs font-headline font-bold text-amber-600 uppercase tracking-wider mb-1">Pending</p>
+        <p class="font-headline text-2xl font-extrabold text-amber-800">{{ countByStatus('PENDING') }}</p>
+      </div>
+      <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 shadow-sm">
+        <p class="text-xs font-headline font-bold text-blue-600 uppercase tracking-wider mb-1">Under Review</p>
+        <p class="font-headline text-2xl font-extrabold text-blue-800">{{ countByStatus('UNDER_REVIEW') }}</p>
+      </div>
+      <div class="bg-green-50 border border-green-200 rounded-2xl p-4 shadow-sm">
+        <p class="text-xs font-headline font-bold text-green-600 uppercase tracking-wider mb-1">Resolved</p>
+        <p class="font-headline text-2xl font-extrabold text-green-800">{{ countByStatus('RESOLVED') }}</p>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex flex-wrap gap-2 mb-6">
+      <button *ngFor="let tab of ['ALL','PENDING','UNDER_REVIEW','RESOLVED','DISMISSED']"
+        (click)="setTab(tab)"
+        class="text-sm px-4 py-2 rounded-full border font-headline font-semibold transition-all"
+        [ngClass]="activeTab === tab ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'">
+        {{ tab.replace('_', ' ') }}
+      </button>
+    </div>
+
+    <!-- Loading/Error -->
+    <div *ngIf="loadingReports" class="flex items-center gap-3 text-on-surface-variant font-body py-10 justify-center">
+      <span class="material-symbols-outlined animate-spin">progress_activity</span> Loading reports...
+    </div>
+    <div *ngIf="reportsError" class="bg-error-container text-on-error-container px-5 py-4 rounded-xl font-body text-sm mb-4">{{ reportsError }}</div>
+
+    <!-- Main Layout: List + Detail Panel -->
+    <div *ngIf="!loadingReports && !reportsError" class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+      <!-- Report List -->
+      <div class="lg:col-span-2 space-y-3">
+        <div *ngIf="!filteredReports.length" class="text-sm text-on-surface-variant font-body py-8 text-center bg-surface-container-lowest rounded-2xl border border-outline-variant/20">
+          No reports in this category.
+        </div>
+
+        <div *ngFor="let report of filteredReports"
+          (click)="selectReport(report)"
+          class="bg-surface-container-lowest border rounded-2xl p-4 shadow-sm cursor-pointer transition-all hover:shadow-md hover:border-primary/40"
+          [ngClass]="selectedReport?.id === report.id ? 'border-primary ring-2 ring-primary/20' : 'border-outline-variant/30'">
+
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <p class="font-headline font-bold text-on-surface text-sm truncate">{{ report.reported_name }}</p>
+            <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full font-headline uppercase" [ngClass]="getStatusColor(report.status)">
+              {{ report.status.replace('_',' ') }}
+            </span>
+          </div>
+
+          <p class="text-xs font-body text-primary font-semibold mb-1">{{ report.reason }}</p>
+          <p class="text-xs font-body text-on-surface-variant line-clamp-2">{{ report.details || 'No additional details provided.' }}</p>
+          <div class="flex items-center justify-between mt-2 pt-2 border-t border-outline-variant/20">
+            <p class="text-[10px] font-body text-outline">By {{ report.reporter_name }}</p>
+            <p class="text-[10px] font-body text-outline">{{ report.created_at | date:'mediumDate' }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detail Panel -->
+      <div class="lg:col-span-3">
+        <div *ngIf="!selectedReport" class="bg-surface-container-lowest border border-outline-variant/20 rounded-2xl p-10 text-center h-full flex flex-col items-center justify-center">
+          <span class="material-symbols-outlined text-5xl text-outline mb-3">folder_open</span>
+          <p class="font-headline font-bold text-on-surface-variant">Select a report to review</p>
+          <p class="text-sm font-body text-outline mt-1">Click on any report in the list to see details and take action.</p>
+        </div>
+
+        <div *ngIf="selectedReport" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm sticky top-24">
+          <!-- Header -->
+          <div class="flex items-start justify-between mb-5">
+            <div>
+              <h2 class="font-headline font-bold text-on-surface text-xl">Report #{{ selectedReport.id }}</h2>
+              <p class="text-xs font-body text-outline mt-0.5">Submitted {{ selectedReport.created_at | date:'medium' }}</p>
+            </div>
+            <button (click)="closePanel()" class="text-outline hover:text-on-surface transition-colors">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+
+          <!-- Info Grid -->
+          <div class="grid grid-cols-2 gap-4 mb-5">
+            <div class="bg-surface-container-low p-3 rounded-xl">
+              <p class="text-[10px] font-headline font-bold text-outline uppercase tracking-wider mb-1">Reported Tasker</p>
+              <p class="font-headline font-bold text-on-surface text-sm">{{ selectedReport.reported_name }}</p>
+              <p class="text-xs font-body text-on-surface-variant">{{ selectedReport.reported_email }}</p>
+            </div>
+            <div class="bg-surface-container-low p-3 rounded-xl">
+              <p class="text-[10px] font-headline font-bold text-outline uppercase tracking-wider mb-1">Reported By</p>
+              <p class="font-headline font-bold text-on-surface text-sm">{{ selectedReport.reporter_name }}</p>
+              <p class="text-xs font-body text-on-surface-variant">{{ selectedReport.reporter_email }}</p>
+            </div>
+            <div class="bg-surface-container-low p-3 rounded-xl col-span-2">
+              <p class="text-[10px] font-headline font-bold text-outline uppercase tracking-wider mb-1">Job</p>
+              <p class="font-body text-on-surface text-sm">{{ selectedReport.job_title }}</p>
+              <a [routerLink]="['/jobs', selectedReport.job_id]" class="text-xs text-primary hover:underline font-body">View Job →</a>
+            </div>
+          </div>
+
+          <!-- Reason + Details -->
+          <div class="mb-4">
+            <p class="text-xs font-headline font-bold text-outline uppercase tracking-wider mb-1">Reason</p>
+            <p class="font-body text-on-surface text-sm font-semibold">{{ selectedReport.reason }}</p>
+          </div>
+          <div *ngIf="selectedReport.details" class="mb-5">
+            <p class="text-xs font-headline font-bold text-outline uppercase tracking-wider mb-1">Details</p>
+            <p class="font-body text-on-surface text-sm leading-relaxed bg-surface-container p-3 rounded-xl border border-outline-variant/20">{{ selectedReport.details }}</p>
+          </div>
+
+          <!-- Current Status -->
+          <div class="flex items-center gap-2 mb-5">
+            <p class="text-xs font-headline font-bold text-outline uppercase tracking-wider">Current Status:</p>
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full font-headline uppercase" [ngClass]="getStatusColor(selectedReport.status)">
+              {{ selectedReport.status.replace('_',' ') }}
+            </span>
+          </div>
+
+          <!-- Admin Notes -->
+          <div class="mb-5">
+            <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Admin Notes</label>
+            <textarea [(ngModel)]="adminNotes" rows="3" placeholder="Add internal notes about this report..." class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface text-sm placeholder:text-outline focus:outline-none focus:border-primary transition-colors"></textarea>
+          </div>
+
+          <!-- Success Message -->
+          <div *ngIf="updateSuccess" class="bg-green-50 border border-green-200 text-green-800 text-xs px-4 py-2 rounded-xl font-body mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">check_circle</span> {{ updateSuccess }}
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="space-y-2">
+            <p class="text-xs font-headline font-bold text-outline uppercase tracking-wider mb-2">Update Status</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button (click)="updateStatus('UNDER_REVIEW')" [disabled]="updating || selectedReport.status === 'UNDER_REVIEW'" class="bg-blue-600 text-white font-headline font-bold px-4 py-2.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-50 text-sm flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">manage_search</span> Mark: Under Review
+              </button>
+              <button (click)="updateStatus('RESOLVED')" [disabled]="updating || selectedReport.status === 'RESOLVED'" class="bg-green-600 text-white font-headline font-bold px-4 py-2.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-50 text-sm flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">check_circle</span> Mark: Resolved
+              </button>
+              <button (click)="updateStatus('DISMISSED')" [disabled]="updating || selectedReport.status === 'DISMISSED'" class="bg-surface-container-highest text-on-surface font-headline font-bold px-4 py-2.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-50 text-sm flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">block</span> Dismiss Report
+              </button>
+              <button (click)="suspendUser()" [disabled]="suspending" class="bg-red-600 text-white font-headline font-bold px-4 py-2.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-50 text-sm flex items-center justify-center gap-1.5">
+                <span *ngIf="suspending" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+                <span *ngIf="!suspending" class="material-symbols-outlined text-sm">person_off</span>
+                Suspend Tasker
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+
+  <!-- =================== REVIEWS SECTION =================== -->
+  <ng-container *ngIf="activeSection === 'reviews'">
+
+    <!-- Reviews Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
+      <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 shadow-sm">
+        <p class="text-xs font-headline font-bold text-outline uppercase tracking-wider mb-1">Total Reviews</p>
+        <p class="font-headline text-2xl font-extrabold text-on-surface">{{ reviews.length }}</p>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 shadow-sm">
+        <p class="text-xs font-headline font-bold text-amber-600 uppercase tracking-wider mb-1">Platform Average</p>
+        <div class="flex items-center gap-1">
+          <span class="material-symbols-outlined text-amber-500 text-lg" style="font-variation-settings: 'FILL' 1;">star</span>
+          <p class="font-headline text-2xl font-extrabold text-amber-800">{{ averageRating }}</p>
+        </div>
+      </div>
+      <div class="bg-green-50 border border-green-200 rounded-2xl p-4 shadow-sm">
+        <p class="text-xs font-headline font-bold text-green-600 uppercase tracking-wider mb-1">5-Star Reviews</p>
+        <p class="font-headline text-2xl font-extrabold text-green-800">{{ fiveStarCount }}</p>
+      </div>
+    </div>
+
+    <!-- Star filter tabs -->
+    <div class="flex flex-wrap gap-2 mb-6">
+      <button *ngFor="let f of ['ALL','5','4','3','2','1']"
+        (click)="setReviewFilter(f)"
+        class="text-sm px-4 py-2 rounded-full border font-headline font-semibold transition-all flex items-center gap-1"
+        [ngClass]="reviewFilter === f ? 'bg-amber-400 text-white border-amber-400' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/30 hover:bg-surface-container'">
+        <span *ngIf="f !== 'ALL'" class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+        {{ f === 'ALL' ? 'All Stars' : f + ' Star' + (f === '1' ? '' : 's') }}
+      </button>
+    </div>
+
+    <!-- Loading/Error -->
+    <div *ngIf="loadingReviews" class="flex items-center gap-3 text-on-surface-variant font-body py-10 justify-center">
+      <span class="material-symbols-outlined animate-spin">progress_activity</span> Loading reviews...
+    </div>
+    <div *ngIf="reviewsError" class="bg-error-container text-on-error-container px-5 py-4 rounded-xl font-body text-sm mb-4">{{ reviewsError }}</div>
+
+    <!-- Reviews List -->
+    <div *ngIf="!loadingReviews && !reviewsError">
+      <div *ngIf="!filteredReviews.length" class="text-sm text-on-surface-variant font-body py-10 text-center bg-surface-container-lowest rounded-2xl border border-outline-variant/20">
+        No reviews found.
+      </div>
+      <div class="space-y-3">
+        <div *ngFor="let review of filteredReviews"
+          class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-start gap-4">
+            <!-- Avatar initial -->
+            <div class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-bold font-headline shrink-0 text-sm">
+              {{ review.reviewer_name?.charAt(0)?.toUpperCase() }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-1 mb-2">
+                <div>
+                  <p class="font-headline font-bold text-on-surface text-sm">{{ review.reviewer_name }}</p>
+                  <p class="text-xs font-body text-on-surface-variant">→ Tasker: <span class="font-semibold">{{ review.tasker_name }}</span></p>
+                  <p class="text-xs font-body text-outline mt-0.5">Job: {{ review.job_title }}</p>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <ng-container *ngFor="let s of getStarArray(review.rating)">
+                    <span class="material-symbols-outlined text-base transition-colors"
+                      [style.font-variation-settings]="s <= review.rating ? &quot;'FILL' 1&quot; : &quot;'FILL' 0&quot;"
+                      [class.text-amber-400]="s <= review.rating"
+                      [class.text-outline]="s > review.rating">star</span>
+                  </ng-container>
+                  <span class="text-sm font-bold font-headline text-on-surface ml-1">{{ review.rating }}/5</span>
+                </div>
+              </div>
+              <p *ngIf="review.comment" class="text-sm font-body text-on-surface bg-surface-container px-4 py-3 rounded-xl border border-outline-variant/20 italic leading-relaxed">
+                "{{ review.comment }}"
+              </p>
+              <p *ngIf="!review.comment" class="text-xs font-body text-outline italic mt-1">No written feedback.</p>
+              <div class="flex items-center justify-between mt-3">
+                <p class="text-xs font-body text-outline">{{ review.created_at | date:'mediumDate' }}</p>
+                <a [routerLink]="['/jobs', review.job_id]" class="text-xs text-primary hover:underline font-body">View Job →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+
+  <!-- =================== APPROVALS SECTION =================== -->
+  <ng-container *ngIf="activeSection === 'approvals'">
+    <div class="mb-6 flex justify-between items-center">
+      <h2 class="text-xl font-headline font-bold text-on-surface">Pending Taskers</h2>
+      <button (click)="loadApprovals()" class="px-4 py-2 bg-surface-container border border-outline-variant/30 rounded-xl hover:bg-surface-container-high transition-colors font-headline font-semibold text-sm flex items-center gap-2">
+        <span class="material-symbols-outlined text-sm" [ngClass]="{'animate-spin': loadingApprovals}">refresh</span>
+        Refresh
+      </button>
+    </div>
+
+    <div *ngIf="loadingApprovals" class="flex flex-col items-center justify-center py-20 text-outline border-2 border-dashed border-outline-variant/30 rounded-3xl">
+      <span class="material-symbols-outlined animate-spin text-4xl mb-4 text-primary">progress_activity</span>
+      <p class="font-headline tracking-wide">Loading Applications...</p>
+    </div>
+
+    <div *ngIf="approvalsError" class="bg-error-container text-on-error-container p-6 rounded-2xl flex items-center gap-3">
+      <span class="material-symbols-outlined text-2xl">error</span>
+      <span class="font-body">{{ approvalsError }}</span>
+    </div>
+
+    <div *ngIf="!loadingApprovals && !approvalsError && !approvals.length" class="text-center py-20 border-2 border-dashed border-outline-variant/30 rounded-3xl bg-surface-container-lowest">
+      <span class="material-symbols-outlined text-5xl text-outline mb-4 opacity-50 block">check_circle</span>
+      <h3 class="font-headline font-bold text-xl text-on-surface mb-2">All Caught Up</h3>
+      <p class="text-on-surface-variant font-body">There are no pending tasker applications to review at this time.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div *ngFor="let tasker of approvals" class="bg-surface-container-lowest border border-outline-variant/40 rounded-3xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col items-start gap-4 h-full relative overflow-hidden group">
+        
+        <div class="absolute top-0 left-0 w-full h-1 bg-amber-400"></div>
+        
+        <div class="flex items-center gap-4 w-full">
+          <div class="w-14 h-14 rounded-full overflow-hidden border-2 border-outline-variant/30 bg-surface flex-shrink-0">
+            <img *ngIf="tasker.avatar_url" [src]="tasker.avatar_url" alt="Avatar" class="w-full h-full object-cover">
+            <span *ngIf="!tasker.avatar_url" class="material-symbols-outlined text-3xl text-outline mt-3 ml-3">person</span>
+          </div>
+          <div class="flex-1 overflow-hidden">
+            <h3 class="font-headline font-extrabold text-lg text-on-surface truncate" [title]="tasker.full_name">{{ tasker.full_name }}</h3>
+            <p class="text-sm font-body text-outline flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px]">mail</span>
+              <span class="truncate" [title]="tasker.email">{{ tasker.email }}</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-surface-container rounded-2xl p-4 w-full flex-1 border border-outline-variant/20">
+          <p class="text-xs font-headline font-bold text-outline uppercase tracking-wider mb-2 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]">badge</span>
+            Qualifications & Certifications
+          </p>
+          <ng-container *ngIf="isUrl(tasker.qualifications); else textQualifications">
+            <a [href]="getDocumentUrl(tasker.qualifications)" target="_blank" class="flex items-center gap-3 group mt-2 p-3 bg-surface border border-outline-variant rounded-xl hover:border-primary/50 transition-colors">
+              <div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors">description</span>
+              </div>
+              <div class="overflow-hidden flex-1">
+                <p class="text-sm font-headline font-bold text-on-surface truncate group-hover:text-primary transition-colors">Verification Document</p>
+                <p class="text-xs text-outline font-body flex items-center gap-1">
+                  Click to view <span class="material-symbols-outlined text-[10px]">open_in_new</span>
+                </p>
+              </div>
+            </a>
+          </ng-container>
+          <ng-template #textQualifications>
+            <p class="text-sm font-body text-on-surface leading-relaxed max-h-32 overflow-y-auto whitespace-pre-wrap pr-2 custom-scrollbar">
+              {{ tasker.qualifications || 'No qualifications provided.' }}
+            </p>
+          </ng-template>
+        </div>
+        
+        <p class="text-xs font-body text-outline mb-2">Applied {{ tasker.created_at | date:'mediumDate' }} at {{ tasker.created_at | date:'shortTime' }}</p>
+
+        <div class="flex gap-2 w-full mt-auto">
+          <button (click)="rejectTasker(tasker.id)" class="flex-1 py-2.5 rounded-xl border border-error text-error text-sm font-bold font-headline hover:bg-error-container transition-colors focus:ring-2 focus:ring-error focus:outline-none flex items-center justify-center gap-1">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+            Reject
+          </button>
+          <button (click)="approveTasker(tasker.id)" class="flex-1 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-bold font-headline hover:bg-primary/90 transition-colors focus:ring-2 focus:ring-primary focus:outline-none shadow-sm flex items-center justify-center gap-1">
+            <span class="material-symbols-outlined text-[18px]">check</span>
+            Approve
+          </button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+</div>

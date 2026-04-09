@@ -1,0 +1,39 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "migrate:core": "node scripts/migrate-core.js",
+    "seed:core": "node scripts/seed-core.js",
+    "setup:core": "npm run migrate:core && npm run seed:core",
+    "migrate:phase2": "node scripts/migrate-phase2.js",
+    "seed:phase2": "node scripts/seed-phase2.js",
+    "migrate:taskers": "node scripts/migrate-taskers.js",
+    "seed:taskers": "node scripts/seed-taskers.js",
+    "setup:taskers": "npm run migrate:taskers && npm run seed:taskers",
+    "migrate:phase3": "node scripts/migrate-phase3.js",
+    "migrate:phase6": "node scripts/migrate-phase6.js",
+    "migrate:phase7": "node scripts/migrate-phase7.js",
+    "setup": "npm run setup:core && npm run setup:taskers && npm run migrate:phase2 && npm run seed:phase2 && npm run migrate:phase3 && npm run migrate:phase6 && npm run migrate:phase7"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.4",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.2",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.1.1",
+    "mysql2": "^3.16.3",
+    "nodemailer": "^8.0.4"
+  }
+}

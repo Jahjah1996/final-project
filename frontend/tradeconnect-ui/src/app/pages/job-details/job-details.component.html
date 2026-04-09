@@ -1,0 +1,441 @@
+<div *ngIf="loading" class="flex items-center gap-3 text-on-surface-variant font-body text-sm py-6 px-4 max-w-4xl mx-auto">
+  <span class="material-symbols-outlined animate-spin">progress_activity</span> Loading job facts...
+</div>
+
+<div *ngIf="errorMsg" class="max-w-4xl mx-auto px-4 mt-6">
+  <div class="flex items-center gap-3 bg-error-container text-on-error-container rounded-xl px-4 py-3 text-sm font-body">
+    <span class="material-symbols-outlined">error</span> {{ errorMsg }}
+  </div>
+</div>
+
+<div *ngIf="job" class="max-w-4xl mx-auto px-4 py-8">
+  <div class="mb-6">
+    <a *ngIf="role === 'CUSTOMER'" routerLink="/my-jobs" class="text-sm font-bold text-primary hover:underline font-headline flex items-center gap-1">
+      <span class="material-symbols-outlined text-sm">arrow_back</span> Back to My Jobs
+    </a>
+    <a *ngIf="role === 'TASKER'" routerLink="/" class="text-sm font-bold text-primary hover:underline font-headline flex items-center gap-1">
+      <span class="material-symbols-outlined text-sm">arrow_back</span> Back to Listings
+    </a>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+      <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+        
+        <div class="absolute top-0 left-0 w-1.5 h-full" [ngClass]="{
+          'bg-secondary': (job.status || 'OPEN') === 'OPEN',
+          'bg-primary': (job.status || '') === 'IN_PROGRESS',
+          'bg-on-surface': (job.status || '') === 'COMPLETED'
+        }"></div>
+
+        <div class="flex items-start justify-between gap-4 mb-4 pl-2">
+          <h1 class="font-headline text-2xl font-extrabold text-on-surface">{{ job.title }}</h1>
+          <span class="text-xs font-bold px-3 py-1.5 rounded-full font-headline whitespace-nowrap" [ngClass]="{
+            'bg-secondary-container text-on-secondary-container': (job.status || 'OPEN') === 'OPEN',
+            'bg-amber-100 text-amber-800': (job.status || '') === 'IN_PROGRESS' && !job.accepted_at && role === 'TASKER',
+            'bg-primary-container text-on-primary-container': (job.status || '') === 'IN_PROGRESS' && (job.accepted_at || role !== 'TASKER'),
+            'bg-surface-container-highest text-on-surface': (job.status || '') === 'COMPLETED'
+          }">
+            {{ (job.status || '') === 'IN_PROGRESS' && !job.accepted_at && role === 'TASKER' ? 'PENDING' : (job.status || 'OPEN') }}
+          </span>
+        </div>
+
+        <p class="text-on-surface font-body leading-relaxed whitespace-pre-wrap pl-2 mb-6">{{ job.description }}</p>
+
+        <div class="grid grid-cols-2 gap-4 pl-2">
+          <div class="bg-surface-container-low p-4 rounded-xl">
+            <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">payments</span> Budget
+              <!-- Edit button: only for Customer owner before accepted -->
+              <button *ngIf="role === 'CUSTOMER' && (+job.owner_id) === currentUserId && !job.accepted_at && !editingBudget" (click)="startEditBudget()" class="ml-auto text-primary hover:text-primary/70 transition-colors" title="Edit budget">
+                <span class="material-symbols-outlined text-base">edit</span>
+              </button>
+            </p>
+            <!-- Static display -->
+            <p *ngIf="!editingBudget" class="font-headline font-extrabold text-primary text-xl">${{ job.budget }}</p>
+            <!-- Inline editor -->
+            <div *ngIf="editingBudget" class="flex items-center gap-2 mt-1">
+              <span class="text-primary font-headline font-bold text-xl">$</span>
+              <input type="number" [(ngModel)]="newBudget" min="0" step="1" class="w-28 border border-primary rounded-lg px-2 py-1 text-on-surface font-headline font-bold text-lg focus:outline-none" />
+              <button (click)="saveBudget()" [disabled]="savingBudget" class="bg-primary text-on-primary px-3 py-1 rounded-lg text-sm font-bold font-headline hover:brightness-110 transition-all disabled:opacity-60">
+                {{ savingBudget ? '...' : 'Save' }}
+              </button>
+              <button (click)="cancelEditBudget()" class="text-outline hover:text-on-surface transition-colors">
+                <span class="material-symbols-outlined text-base">close</span>
+              </button>
+            </div>
+            <p *ngIf="role === 'CUSTOMER' && (+job.owner_id) === currentUserId && !job.accepted_at" class="text-[10px] text-outline font-body mt-1">Editable until tasker accepts</p>
+          </div>
+          <div class="bg-surface-container-low p-4 rounded-xl">
+            <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">location_on</span> Location</p>
+            <p class="font-headline font-bold text-on-surface text-lg">{{ job.location || 'Not provided' }}</p>
+          </div>
+          <div class="bg-surface-container-low p-4 rounded-xl">
+            <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">event</span> Preferred Date</p>
+            <p class="font-headline font-bold text-on-surface text-base">{{ job.preferred_date ? (job.preferred_date | date:'longDate') : 'Flexible' }}</p>
+          </div>
+          <div class="bg-surface-container-low p-4 rounded-xl">
+            <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-1 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">schedule</span> Preferred Time</p>
+            <p class="font-headline font-bold text-on-surface text-base">{{ getPreferredTimeWindowLabel(job.preferred_time_window) }}</p>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-6 border-t border-outline-variant/20 pl-2">
+          <p class="text-xs uppercase tracking-widest text-outline font-headline font-bold mb-3">Timeline</p>
+          <div class="flex flex-col sm:flex-row gap-4 sm:gap-8">
+            <div>
+              <p class="text-xs font-body text-on-surface-variant mb-0.5">Hired</p>
+              <p class="text-sm font-headline font-bold text-on-surface">{{ job.hired_at ? (job.hired_at | date:'short') : 'Waiting' }}</p>
+            </div>
+            <div>
+              <p class="text-xs font-body text-on-surface-variant mb-0.5">Accepted</p>
+              <p class="text-sm font-headline font-bold text-on-surface">{{ job.accepted_at ? (job.accepted_at | date:'short') : 'Waiting' }}</p>
+            </div>
+            <div>
+              <p class="text-xs font-body text-on-surface-variant mb-0.5">Completed</p>
+              <p class="text-sm font-headline font-bold text-on-surface">{{ job.completed_at ? (job.completed_at | date:'short') : 'Pending' }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-container *ngIf="role === 'CUSTOMER' && currentUserId && (+job.owner_id) === currentUserId">
+        
+        <div *ngIf="(job.status || '') === 'IN_PROGRESS'" class="bg-[#e3f2fd] border border-[#90caf9] p-5 rounded-2xl flex items-start gap-4">
+          <span class="material-symbols-outlined text-[#1565c0] text-2xl">pending_actions</span>
+          <div class="flex-1">
+            <p class="font-headline font-bold text-[#0d47a1]">Job in Progress</p>
+            <p class="font-body text-sm mt-1 text-[#1565c0]">{{ job.accepted_at ? 'Your hired tasker has accepted the job and will communicate scheduling.' : 'Waiting for the hired tasker to accept the job from their dashboard.' }}</p>
+            <button *ngIf="job.accepted_at && !job.completed_at" (click)="completeJob()" [disabled]="completing" class="mt-3 bg-[#1976d2] text-white px-5 py-2.5 rounded-xl text-sm font-bold font-headline hover:bg-[#1565c0] transition-colors disabled:opacity-60 flex items-center gap-2">
+              <span *ngIf="completing" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+              <span *ngIf="!completing" class="material-symbols-outlined text-sm">done_all</span>
+              Mark as Completed
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="(job.status || '') === 'IN_PROGRESS' && job.accepted_at && !loadingPayment && paymentStatus !== 'IN_ESCROW' && paymentStatus !== 'RELEASED'" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm">
+          <h2 class="font-headline font-bold text-on-surface text-lg flex items-center gap-2 mb-1">
+            <span class="material-symbols-outlined text-primary">credit_card</span> Deposit Payment to Escrow
+          </h2>
+          <p class="text-sm font-body text-on-surface-variant mb-4">Funds are held securely and released to the tasker when you mark the job as complete.</p>
+          <p class="font-headline font-extrabold text-primary text-2xl mb-5">Agreed Price: ${{ job.budget }}</p>
+
+          <!-- Saved card pill -->
+          <div *ngIf="hasSavedCard" class="mb-4">
+            <label class="flex items-center gap-3 cursor-pointer group">
+              <input type="checkbox" [(ngModel)]="useSavedCard" class="w-4 h-4 accent-primary" />
+              <span class="flex items-center gap-2 text-sm font-body text-on-surface">
+                <span class="material-symbols-outlined text-primary text-base">credit_card</span>
+                Use saved card ending in <strong>{{ savedCardLast4 }}</strong> &nbsp;·&nbsp; {{ savedCardExpiry }} &nbsp;·&nbsp; {{ savedCardName }}
+              </span>
+            </label>
+          </div>
+
+          <!-- Card entry form -->
+          <div *ngIf="!useSavedCard" class="space-y-3 mb-4">
+            <div>
+              <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Card Number</label>
+              <div class="relative">
+                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">credit_card</span>
+                <input type="text" [value]="cardNumber" (input)="formatCardNumber($event)" maxlength="19" placeholder="1234 5678 9012 3456" class="w-full pl-10 pr-4 py-3 border border-outline-variant rounded-xl bg-surface font-mono text-on-surface focus:outline-none focus:border-primary transition-colors" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Cardholder Name</label>
+              <input type="text" [(ngModel)]="cardName" placeholder="Name as it appears on card" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Expiry Date</label>
+                <input type="text" [value]="cardExpiry" (input)="formatExpiry($event)" maxlength="5" placeholder="MM/YY" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">CVV</label>
+                <input type="password" [(ngModel)]="cardCvv" maxlength="4" placeholder="•••" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+              </div>
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer mt-1">
+              <input type="checkbox" [(ngModel)]="saveCard" class="w-4 h-4 accent-primary" />
+              <span class="text-sm font-body text-on-surface-variant">Save card for future payments</span>
+            </label>
+          </div>
+
+          <button (click)="processPayment()" [disabled]="paying" class="w-full bg-primary text-on-primary font-headline font-bold px-6 py-3.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex justify-center items-center gap-2">
+            <span *ngIf="paying" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+            <span *ngIf="!paying" class="material-symbols-outlined text-sm">lock</span>
+            {{ paying ? 'Processing Payment...' : 'Pay $' + job.budget + ' · Deposit to Escrow' }}
+          </button>
+          <p class="text-xs text-center text-outline font-body mt-2">🔒 Your card details are encrypted and secure.</p>
+        </div>
+
+        <!-- Show escrow status while IN_PROGRESS too -->
+        <div *ngIf="(job.status || '') === 'IN_PROGRESS' && (paymentStatus === 'IN_ESCROW' || paymentStatus === 'RELEASED')" class="bg-[#e8f5e9] border border-[#a5d6a7] p-5 rounded-xl">
+          <p class="font-headline font-bold text-[#1b5e20] flex items-center gap-2 mb-1">
+            <span class="material-symbols-outlined text-base">lock</span>
+            {{ paymentStatus === 'RELEASED' ? 'Payment Released to Tasker' : 'Payment Locked in Escrow' }}
+          </p>
+          <p class="text-sm font-body text-[#1b5e20]/90">Amount: ${{ job.budget }}</p>
+        </div>
+
+        <div *ngIf="(job.status || 'OPEN') === 'OPEN'" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm">
+          <h2 class="font-headline font-bold text-on-surface text-lg flex items-center gap-2 mb-4">
+            <span class="material-symbols-outlined text-primary">groups</span> Applicants
+          </h2>
+          
+          <div *ngIf="loadingApplications" class="flex items-center gap-3 text-on-surface-variant font-body text-sm">
+            <span class="material-symbols-outlined animate-spin text-sm">progress_activity</span> Loading applicants...
+          </div>
+          <div *ngIf="!loadingApplications && !applications.length" class="text-sm font-body text-on-surface-variant bg-surface px-4 py-6 rounded-xl text-center border border-outline-variant/20">
+            No one has applied to this job yet. Check back soon.
+          </div>
+
+          <div class="space-y-4" *ngIf="!loadingApplications && applications.length">
+            <div *ngFor="let a of applications" class="bg-surface p-4 rounded-xl border border-outline-variant/20 hover:border-primary/50 transition-colors">
+              <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-start gap-2 mb-1">
+                    <p class="font-headline font-extrabold text-on-surface text-base truncate">{{ a.tasker_full_name }}</p>
+                    <span *ngIf="a.schedule_fit_reason" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-headline uppercase" [ngClass]="getScheduleFitClasses(a.schedule_fit_score)">
+                      {{ a.schedule_fit_reason }} {{ a.schedule_fit_score ? a.schedule_fit_score : '' }}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-3 text-xs font-body text-on-surface-variant mb-2">
+                     <span class="flex items-center gap-0.5 text-primary font-bold"><span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>{{ a.tasker_rating || 0 }}</span>
+                     <span>{{ a.tasker_completed_tasks || 0 }} jobs</span>
+                     <span>${{ a.tasker_hourly_rate || 0 }}/hr</span>
+                  </div>
+                  <p *ngIf="a.message" class="text-sm font-body text-on-surface bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/20 italic mb-2">"{{ a.message }}"</p>
+                  <p class="text-xs font-body font-semibold text-outline tracking-wider">STATUS: {{ a.status }}</p>
+                </div>
+                <button *ngIf="(job.status || 'OPEN') === 'OPEN'" (click)="hire(a.tasker_id)" [disabled]="hiringTaskerId !== null" class="w-full sm:w-auto shrink-0 bg-primary text-on-primary font-headline font-bold px-6 py-2.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 text-sm">
+                  {{ hiringTaskerId === a.tasker_id ? 'Hiring...' : 'Hire Tasker' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="(job.status || '') === 'COMPLETED' && !loadingPayment" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm mb-6">
+          <h2 class="font-headline font-bold text-on-surface text-lg flex items-center gap-2 mb-4">
+            <span class="material-symbols-outlined text-primary">credit_card</span> Payment
+          </h2>
+
+          <div *ngIf="paymentStatus === 'SUCCEEDED' || paymentStatus === 'IN_ESCROW' || paymentStatus === 'RELEASED'" class="bg-[#e8f5e9] border border-[#a5d6a7] p-5 rounded-xl">
+             <div class="flex items-start justify-between mb-2">
+               <p class="font-headline font-bold text-[#1b5e20] flex items-center gap-2">
+                 <span class="material-symbols-outlined text-base">check_circle</span> 
+                 {{ paymentStatus === 'IN_ESCROW' ? 'Payment in Escrow' : (paymentStatus === 'RELEASED' ? 'Payment Released' : 'Payment Successful') }}
+               </p>
+             </div>
+             <p class="text-sm font-body text-[#1b5e20]/90">Amount: ${{ job.budget }}</p>
+             <div *ngIf="paymentStatus === 'IN_ESCROW' && role === 'CUSTOMER'" class="mt-4 pt-4 border-t border-[#a5d6a7]">
+               <p class="text-sm font-body text-[#1b5e20]/90 mb-3">Release the payment to your tasker once you are satisfied with the work.</p>
+               <button (click)="releasePayment()" [disabled]="releasing" class="bg-[#1b5e20] text-white px-5 py-2.5 rounded-xl text-sm font-bold font-headline hover:bg-[#144d18] transition-colors disabled:opacity-60 flex items-center gap-2">
+                 <span *ngIf="releasing" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+                 <span *ngIf="!releasing" class="material-symbols-outlined text-sm">payments</span>
+                 Release Payment
+               </button>
+             </div>
+          </div>
+
+          <div *ngIf="paymentStatus !== 'SUCCEEDED' && paymentStatus !== 'IN_ESCROW' && paymentStatus !== 'RELEASED'">
+            <p class="text-sm font-body text-on-surface-variant mb-2">Complete the payment for this job.</p>
+            <p class="font-headline font-extrabold text-primary text-2xl mb-5">Total: ${{ job.budget }}</p>
+
+            <!-- Saved card pill -->
+            <div *ngIf="hasSavedCard" class="mb-4">
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" [(ngModel)]="useSavedCard" class="w-4 h-4 accent-primary" />
+                <span class="flex items-center gap-2 text-sm font-body text-on-surface">
+                  <span class="material-symbols-outlined text-primary text-base">credit_card</span>
+                  Use saved card ending in <strong>{{ savedCardLast4 }}</strong> &nbsp;·&nbsp; {{ savedCardExpiry }} &nbsp;·&nbsp; {{ savedCardName }}
+                </span>
+              </label>
+            </div>
+
+            <!-- Card entry form -->
+            <div *ngIf="!useSavedCard" class="space-y-3 mb-4">
+              <div>
+                <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Card Number</label>
+                <div class="relative">
+                  <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">credit_card</span>
+                  <input type="text" [value]="cardNumber" (input)="formatCardNumber($event)" maxlength="19" placeholder="1234 5678 9012 3456" class="w-full pl-10 pr-4 py-3 border border-outline-variant rounded-xl bg-surface font-mono text-on-surface focus:outline-none focus:border-primary transition-colors" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Cardholder Name</label>
+                <input type="text" [(ngModel)]="cardName" placeholder="Name as it appears on card" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Expiry Date</label>
+                  <input type="text" [value]="cardExpiry" (input)="formatExpiry($event)" maxlength="5" placeholder="MM/YY" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">CVV</label>
+                  <input type="password" [(ngModel)]="cardCvv" maxlength="4" placeholder="•••" class="w-full px-4 py-3 border border-outline-variant rounded-xl bg-surface font-body text-on-surface focus:outline-none focus:border-primary transition-colors" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 cursor-pointer mt-1">
+                <input type="checkbox" [(ngModel)]="saveCard" class="w-4 h-4 accent-primary" />
+                <span class="text-sm font-body text-on-surface-variant">Save card for future payments</span>
+              </label>
+            </div>
+
+            <button (click)="processPayment()" [disabled]="paying" class="w-full bg-primary text-on-primary font-headline font-bold px-6 py-3.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex justify-center items-center gap-2">
+              <span *ngIf="paying" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+              <span *ngIf="!paying" class="material-symbols-outlined text-sm">lock</span>
+              {{ paying ? 'Processing Payment...' : 'Pay $' + job.budget + ' · Deposit to Escrow' }}
+            </button>
+            <p class="text-xs text-center text-outline font-body mt-2">🔒 Your card details are encrypted and secure.</p>
+          </div>
+        </div>
+
+        <div *ngIf="(job.status || '') === 'COMPLETED' && (paymentStatus === 'SUCCEEDED' || paymentStatus === 'IN_ESCROW' || paymentStatus === 'RELEASED' || paymentStatus === null)" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm">
+          <h2 class="font-headline font-bold text-on-surface text-lg flex items-center gap-2 mb-4">
+            <span class="material-symbols-outlined text-primary">reviews</span> Review Your Tasker
+          </h2>
+
+          <div *ngIf="loadingReview" class="text-sm font-body text-on-surface-variant">Loading review status...</div>
+
+          <div *ngIf="existingReview" class="bg-[#e8f5e9] border border-[#a5d6a7] p-5 rounded-xl">
+             <div class="flex items-start justify-between mb-2">
+               <p class="font-headline font-bold text-[#1b5e20] flex items-center gap-2"><span class="material-symbols-outlined text-base">check_circle</span> Review Published</p>
+               <div class="flex items-center gap-0.5">
+                 <span *ngFor="let s of [1,2,3,4,5]" class="material-symbols-outlined text-xl" [style.font-variation-settings]="s <= existingReview.rating ? &quot;'FILL' 1&quot; : &quot;'FILL' 0&quot;" [class.text-amber-400]="s <= existingReview.rating" [class.text-outline]="s > existingReview.rating">star</span>
+               </div>
+             </div>
+             <p *ngIf="existingReview.comment" class="text-sm font-body text-[#1b5e20]/90 italic">"{{ existingReview.comment }}"</p>
+          </div>
+
+          <div *ngIf="!loadingReview && !existingReview">
+            <div *ngIf="reviewError" class="bg-error-container text-on-error-container text-sm px-4 py-3 rounded-xl mb-4 font-body">{{ reviewError }}</div>
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-semibold text-on-surface font-body mb-2">Your Rating</label>
+                <div class="flex items-center gap-1">
+                  <button *ngFor="let s of [1,2,3,4,5]" type="button" (click)="reviewRating = s" (mouseenter)="reviewHover = s" (mouseleave)="reviewHover = 0" class="focus:outline-none transition-transform hover:scale-110">
+                    <span class="material-symbols-outlined text-3xl transition-colors" [style.font-variation-settings]="s <= (reviewHover || reviewRating) ? &quot;'FILL' 1&quot; : &quot;'FILL' 0&quot;" [class.text-amber-400]="s <= (reviewHover || reviewRating)" [class.text-outline]="s > (reviewHover || reviewRating)">star</span>
+                  </button>
+                  <span class="ml-2 text-sm font-body text-on-surface-variant">{{ reviewRating }}/5 &mdash; {{ ['','Very poor','Needs improvement','Satisfactory','Good job','Excellent work'][reviewRating] }}</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-on-surface font-body mb-1.5">Feedback (optional)</label>
+                <textarea [(ngModel)]="reviewComment" rows="3" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-primary" placeholder="Share your experience working with this tasker..."></textarea>
+              </div>
+              <button (click)="submitReview()" [disabled]="reviewSubmitting" class="w-full sm:w-auto bg-primary text-on-primary font-headline font-bold px-6 py-3 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex items-center gap-2">
+                <span *ngIf="reviewSubmitting" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+                {{ reviewSubmitting ? 'Submitting...' : 'Submit Review' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Report Tasker -->
+        <div *ngIf="(job.status || '') === 'COMPLETED'" class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-6 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline font-bold text-on-surface text-base flex items-center gap-2">
+              <span class="material-symbols-outlined text-error">flag</span> Report an Issue
+            </h2>
+            <button (click)="showReportForm = !showReportForm" *ngIf="!reportSubmitted" class="text-xs text-outline hover:text-error font-body transition-colors">{{ showReportForm ? 'Cancel' : 'Report Tasker' }}</button>
+          </div>
+
+          <div *ngIf="reportSubmitted" class="mt-3 bg-[#fff3e0] border border-[#ffcc02] p-4 rounded-xl text-sm font-body text-[#e65100]">
+            <p class="font-bold flex items-center gap-1"><span class="material-symbols-outlined text-sm">check_circle</span> Report submitted</p>
+            <p class="mt-1">Our team will review your report and take the appropriate action.</p>
+          </div>
+
+          <div *ngIf="showReportForm && !reportSubmitted" class="mt-4 space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Reason for Report</label>
+              <div class="relative">
+                <select [(ngModel)]="reportReason" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface focus:outline-none focus:border-error appearance-none pr-10">
+                  <option value="">Select a reason...</option>
+                  <option value="No show">No show / Did not arrive</option>
+                  <option value="Poor quality work">Poor quality work</option>
+                  <option value="Unprofessional behaviour">Unprofessional behaviour</option>
+                  <option value="Damaged property">Damaged property</option>
+                  <option value="Requested payment outside platform">Requested payment outside platform</option>
+                  <option value="Harassment">Harassment or threatening behaviour</option>
+                  <option value="Other">Other</option>
+                </select>
+                <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline pointer-events-none">expand_more</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-on-surface-variant font-body mb-1">Additional Details</label>
+              <textarea [(ngModel)]="reportDetails" rows="3" class="w-full border border-outline-variant rounded-xl px-4 py-3 bg-surface font-body text-on-surface placeholder:text-outline focus:outline-none focus:border-error transition-colors" placeholder="Describe what happened..."></textarea>
+            </div>
+            <div *ngIf="reportError" class="bg-error-container text-on-error-container text-xs px-4 py-2 rounded-xl font-body">{{ reportError }}</div>
+            <button (click)="submitReport()" [disabled]="submittingReport || !reportReason" class="bg-error text-white font-headline font-bold px-6 py-2.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 flex items-center gap-2 text-sm">
+              <span *ngIf="submittingReport" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+              <span *ngIf="!submittingReport" class="material-symbols-outlined text-sm">flag</span>
+              {{ submittingReport ? 'Submitting Report...' : 'Submit Report' }}
+            </button>
+          </div>
+        </div>
+
+      </ng-container>
+    </div>
+
+    <div class="space-y-4">
+      
+      <div *ngIf="role === 'TASKER' && currentUserId !== (+job.owner_id)" class="bg-surface-container-low border border-outline-variant/20 p-5 rounded-2xl shadow-sm">
+        <h3 class="font-headline font-bold text-on-surface mb-2">Have a question?</h3>
+        <p class="text-sm font-body text-on-surface-variant mb-4">Message the customer directly before applying.</p>
+        <button (click)="contactOwner()" class="w-full flex items-center justify-center gap-2 border-2 border-primary text-primary font-headline font-bold py-2.5 rounded-xl hover:bg-primary hover:text-on-primary transition-colors">
+          <span class="material-symbols-outlined text-sm">chat</span> Contact Customer
+        </button>
+      </div>
+
+      <div *ngIf="role === 'TASKER' && (job.status || 'OPEN') === 'OPEN'" class="bg-surface-container-lowest border border-outline-variant/30 p-5 rounded-2xl shadow-sm border-t-4 border-t-secondary relative">
+        <h3 class="font-headline font-extrabold text-on-surface text-xl mb-4">Apply for Job</h3>
+        
+        <div *ngIf="job.schedule_fit_reason" class="mb-4 bg-surface px-3 py-2 rounded-lg border border-outline-variant/20 inline-flex items-center gap-2">
+           <span class="material-symbols-outlined text-primary text-sm">schedule</span>
+           <span class="text-xs font-bold font-headline text-on-surface" [ngClass]="getScheduleFitClasses(job.schedule_fit_score)">
+             {{ job.schedule_fit_reason }} <span class="opacity-60" *ngIf="job.schedule_fit_score">({{ job.schedule_fit_score }} match)</span>
+           </span>
+        </div>
+
+        <div *ngIf="myApplication" class="bg-[#f1f8e9] border border-[#c5e1a5] p-3 rounded-xl mb-4 text-[#33691e]">
+          <p class="font-headline font-bold flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">how_to_reg</span> Application Sent</p>
+          <p class="text-xs font-body mt-1">Status: {{ myApplication.status }}</p>
+        </div>
+
+        <div *ngIf="myApplication && myApplication.status !== 'WITHDRAWN'">
+          <button (click)="withdrawApplication()" [disabled]="withdrawing" class="w-full bg-surface-container text-on-surface-variant font-headline font-bold py-3 rounded-xl hover:bg-surface-container-high transition-colors disabled:opacity-60 text-sm">
+            {{ withdrawing ? 'Withdrawing...' : 'Withdraw Application' }}
+          </button>
+        </div>
+
+        <ng-container *ngIf="!myApplication">
+          <div class="mb-4">
+            <label class="block text-xs font-semibold text-on-surface font-body mb-1.5">Note to Customer (Optional)</label>
+            <textarea [(ngModel)]="applyMessage" rows="3" class="w-full border border-outline-variant rounded-xl px-3 py-2 bg-surface font-body text-on-surface text-sm placeholder:text-outline focus:outline-none focus:border-primary" placeholder="Why are you a good fit?"></textarea>
+          </div>
+          <button (click)="applyToJob()" [disabled]="applying" class="w-full bg-primary text-on-primary font-headline font-extrabold py-3.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 text-lg shadow-md hover:shadow-lg">
+            {{ applying ? 'Sending...' : 'Apply Now' }}
+          </button>
+        </ng-container>
+      </div>
+
+      <div *ngIf="role === 'TASKER' && (job.status || '') === 'IN_PROGRESS' && (+job.assigned_tasker_id) === currentUserId" class="bg-primary/10 border border-primary/30 p-5 rounded-2xl shadow-sm border-t-4 border-t-primary">
+        <h3 class="font-headline font-extrabold text-primary text-xl mb-1 flex items-center gap-2"><span class="material-symbols-outlined">star</span> You're Hired!</h3>
+        <p class="text-sm font-body text-on-surface mb-4">
+          {{ job.accepted_at ? 'You have accepted this job. Mark it complete when finished.' : 'The customer selected you for this job. Accept to proceed.' }}
+        </p>
+
+        <button *ngIf="!job.accepted_at" (click)="acceptAssignedJob()" [disabled]="accepting" class="w-full bg-primary text-on-primary font-headline font-bold py-3.5 rounded-xl hover:brightness-110 transition-all disabled:opacity-60 text-lg shadow-md mb-2">
+           {{ accepting ? 'Accepting...' : 'Accept Job at $' + job.budget }}
+        </button>
+
+        <button *ngIf="job.accepted_at && !job.completed_at" (click)="completeJob()" [disabled]="completing" class="w-full bg-surface-container-highest text-on-surface-variant font-headline font-bold py-3.5 rounded-xl border border-outline-variant hover:text-on-surface transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+           <span class="material-symbols-outlined text-sm">done_all</span> {{ completing ? 'Completing...' : 'Mark Job Completed' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

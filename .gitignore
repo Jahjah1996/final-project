@@ -1,0 +1,22 @@
+# Node
+node_modules/
+
+# Environment (contains secrets – never commit)
+backend/.env
+
+# Backend log/temp artifacts
+backend/server.log
+backend/server.err
+backend/npmdev.log
+backend/npmdev.err
+backend/last_response.txt
+
+# Angular build outputs
+frontend/tradeconnect-ui/dist/
+frontend/tradeconnect-ui/out-tsc/
+frontend/tradeconnect-ui/.angular/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+*.zip
